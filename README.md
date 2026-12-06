@@ -91,10 +91,14 @@ Chrome 規定必須由使用者在要翻譯的分頁上親自按下，系統只�
 擴充功能還沒上架 Chrome 線上應用程式商店，Chrome 只允許用這個方式載入。
 
 **怎麼完全移除？**
-1. 在 Windows「設定 → 應用程式」解除安裝 MosaLive。
-2. 刪除 `%LOCALAPPDATA%\MosaLive`（Python 環境、紀錄、擴充功能）與 `%APPDATA%\MosaLive`（設定）。
-3. 在 `chrome://extensions` 移除 MosaLive 擴充功能。
-4. 不再需要模型的話：執行 `ollama rm gemma3:4b`，並刪除使用者資料夾 `.cache\huggingface\hub` 裡的 `models--mobiuslabsgmbh--faster-whisper-large-v3-turbo`。Ollama 與 Python 可以在「應用程式」另外解除安裝。
+在 Windows「設定 → 應用程式」解除安裝 MosaLive。解除安裝時會逐項詢問，選「是」才會刪除，選「否」就保留：
+
+1. MosaLive 的 Python 環境、紀錄與設定（`%LOCALAPPDATA%\MosaLive`、`%APPDATA%\MosaLive`，約 3–4 GB）
+2. 模型：語音辨識 large-v3-turbo 與翻譯 gemma3:4b（約 5 GB）
+3. Ollama 程式，以及 Ollama 裡所有已下載的模型
+4. Python 3.11
+
+其他程式或專案也在用 Ollama 或 Python 的話，請選「否」。最後到 `chrome://extensions` 移除 MosaLive 擴充功能（Chrome 不允許其他程式代為移除）。
 
 ## 實測數據
 

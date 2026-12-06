@@ -76,7 +76,8 @@
       "createDesktopShortcut": true,
       "shortcutName": "MosaLive",
       "artifactName": "MosaLive-Setup-${version}.${ext}",
-      "license": "build/license.txt"
+      "license": "build/license.txt",
+      "include": "build/uninstaller.nsh"
     }
   }
 }

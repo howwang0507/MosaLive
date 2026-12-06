@@ -51,6 +51,7 @@ MosaLive 的 Windows 安裝程式與服務管理員。主要用法仍是 **Chrom
 - **字幕管線共用**：進階模式直接載入 `web/engine.js`、`web/live-client.js`、`web/worklet.js`，與瀏覽器測試頁是同一份程式。
 - **不改橋接服務的安全檢查**：App 的請求由主程式轉送（`mosalive://app/api/...` → `127.0.0.1:8787`），只開放 `/live/frame` 與 `/health`。
 - **停止服務不會關掉 Ollama**：先列出 `launch.py` 的子程序，結束它們（Ollama 除外），再結束 `launch.py`。
+- **解除安裝逐項詢問**（`desktop/build/uninstaller.nsh`）：MosaLive 資料、模型、Ollama、Python 3.11 各問一次，選「是」才刪；Ollama 與 Python 用 winget 解除安裝（Ollama 找不到 winget 時改用它自己的解除安裝程式）。更新版本與靜默解除安裝時不問、不刪。
 - **下載一定先問**：第一次開啟問一次，或按單項「安裝」時再確認；開啟網頁（驅動程式、Windows 安全性）不需要確認。
 
 ## 已驗證與尚未驗證
