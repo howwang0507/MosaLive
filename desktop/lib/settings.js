@@ -14,6 +14,7 @@ const DEFAULTS = {
   stopServiceOnQuit: true,  // frees the GPU when the app closes
   overlayBounds: null,      // { x, y, width, height }
   seenTrayHint: false,
+  setupPrompted: false,     // the first-run install question was shown once
 };
 
 const RULES = {
@@ -27,6 +28,7 @@ const RULES = {
   stopServiceOnQuit: v => typeof v === 'boolean',
   overlayBounds: v => v === null || (v && ['x', 'y', 'width', 'height'].every(k => Number.isFinite(v[k])) && v.width >= 200 && v.height >= 60),
   seenTrayHint: v => typeof v === 'boolean',
+  setupPrompted: v => typeof v === 'boolean',
 };
 
 function clean(input) {

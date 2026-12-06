@@ -155,3 +155,28 @@ test('line splitter handles CRLF, progress carriage returns and long lines', () 
   assert.deepEqual(lines.slice(0, 3), ['a', 'b', 'cd']);
   assert.equal(lines[3].length, 400);
 });
+
+test('Smart App Control state is read from reg query output', () => {
+  const { parseSacState } = require('../lib/checks');
+  assert.equal(parseSacState('\r\nHKEY_LOCAL_MACHINE\\SYSTEM\\...\\Policy\r\n    VerifiedAndReputablePolicyState    REG_DWORD    0x1\r\n'), 1);
+  assert.equal(parseSacState('    VerifiedAndReputablePolicyState    REG_DWORD    0x0'), 0);
+  assert.equal(parseSacState('ERROR: The system was unable to find the specified registry key or value.'), null);
+});
+
+test('checks: Smart App Control on blocks, and a 4 GB card is limited to source-only captions', async () => {
+  const root = tmp();
+  const venv = path.join(root, '.venv-gpu-test');
+  const present = new Set([P.venvPython(venv), ...P.cudaWheelDirs(P.venvPython(venv))]);
+  const ctx = { root, data: tmp(), packaged: false, env: { PATH: '' }, home: tmp(), platform: 'win32', arch: 'x64', release: '10' };
+  const report = await runChecks(ctx, { exists: p => present.has(p), fetchJson: async () => ({ models: [{ name: 'gemma3:4b' }] }),
+    run: async cmd => cmd === 'reg' ? { code: 0, output: 'VerifiedAndReputablePolicyState    REG_DWORD    0x1' } : { code: 0, output: 'NVIDIA GeForce RTX 3050 Laptop GPU, 4096' } });
+  const byId = Object.fromEntries(report.results.map(r => [r.id, r]));
+  assert.equal(byId.sac.level, 'error'); assert.equal(byId.sac.fix, 'smart-app-control');
+  assert.equal(byId.gpu.level, 'warn'); assert.match(byId.gpu.detail, /只顯示原文/);
+  assert.equal(report.ready, false);
+  assert.deepEqual(planFor(report.results).includes('smart-app-control'), false);
+});
+
+test('extension folder lives in the data folder', () => {
+  assert.equal(P.extensionDir('/d'), path.join('/d', 'chrome-extension'));
+});

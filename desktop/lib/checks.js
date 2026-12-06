@@ -7,13 +7,20 @@ const os = require('node:os');
 const P = require('./paths');
 const { run } = require('./run');
 
-const MIN_VRAM_MIB = 7500; // 8 GB cards report about 8188 MiB.
+const MIN_VRAM_MIB = 7500;    // 8 GB cards report about 8188 MiB.
+const SOURCE_ONLY_MIB = 6000; // below this, translation spills to the CPU and times out (RTX 3050 4 GB test, 2026-12-01).
 
 function parseGpus(text) {
   return String(text || '').split(/\r?\n/).map(line => line.trim()).filter(Boolean).map(line => {
     const i = line.lastIndexOf(',');
     return { name: line.slice(0, i).trim(), memoryMiB: Number(line.slice(i + 1).trim()) };
   }).filter(g => g.name && Number.isFinite(g.memoryMiB));
+}
+
+// reg query output: "VerifiedAndReputablePolicyState    REG_DWORD    0x1"; null when the value is absent.
+function parseSacState(text) {
+  const m = /VerifiedAndReputablePolicyState\s+REG_DWORD\s+0x([0-9a-f]+)/i.exec(String(text || ''));
+  return m ? parseInt(m[1], 16) : null;
 }
 
 function hasModel(tags, name) {
@@ -61,9 +68,21 @@ async function runChecks(ctx, deps = {}) {
   }
   const best = gpus.sort((a, b) => b.memoryMiB - a.memoryMiB)[0];
   if (!best) add('gpu', 'NVIDIA 顯示卡', false, '找不到 NVIDIA 顯示卡或驅動程式（nvidia-smi）', 'gpu-driver');
-  else add('gpu', 'NVIDIA 顯示卡', best.memoryMiB >= MIN_VRAM_MIB,
-    `${best.name}，${(best.memoryMiB / 1024).toFixed(1)} GB` + (best.memoryMiB >= MIN_VRAM_MIB ? '' : '；建議 8 GB 以上，可能跑不動預設模型'),
-    null, best.memoryMiB >= MIN_VRAM_MIB ? 'ok' : 'warn');
+  else {
+    const gb = `${best.name}，${(best.memoryMiB / 1024).toFixed(1)} GB`;
+    if (best.memoryMiB >= MIN_VRAM_MIB) add('gpu', 'NVIDIA 顯示卡', true, gb);
+    else if (best.memoryMiB >= SOURCE_ONLY_MIB) add('gpu', 'NVIDIA 顯示卡', false, gb + '；建議 8 GB 以上，翻譯可能變慢', null, 'warn');
+    else add('gpu', 'NVIDIA 顯示卡', false, gb + '；只能用「只顯示原文」（華語字幕），翻譯模式會太慢', null, 'warn');
+  }
+
+  // Smart App Control blocks the unsigned speech-recognition DLLs (ctranslate2, PyAV).
+  if (windows) {
+    const reg = await runCmd('reg', ['query', 'HKLM\\SYSTEM\\CurrentControlSet\\Control\\CI\\Policy', '/v', 'VerifiedAndReputablePolicyState'], { timeoutMs: 8000 });
+    const state = parseSacState(reg.output);
+    if (state === 1) add('sac', '智慧型應用程式控制', false, '已開啟：會擋住語音辨識元件，MosaLive 無法執行。關閉後無法再開啟，請自行評估。', 'smart-app-control');
+    else if (state === 2) add('sac', '智慧型應用程式控制', false, '評估模式：Windows 之後可能自動開啟並擋住 MosaLive', 'smart-app-control', 'warn');
+    else add('sac', '智慧型應用程式控制', true, state === 0 ? '已關閉' : '未啟用');
+  }
 
   const python = P.findPython(ctx, exists);
   const pyLauncher = findExecutable('py', env, exists) || P.knownExecutable('python311', env).find(p => exists(p));
@@ -96,4 +115,4 @@ async function runChecks(ctx, deps = {}) {
   return { results, python, ollama, tags, gpus, ready: results.every(r => r.level !== 'error') };
 }
 
-module.exports = { runChecks, parseGpus, hasModel, findOnPath, findExecutable, fetchJson, MIN_VRAM_MIB };
+module.exports = { runChecks, parseSacState, parseGpus, hasModel, findOnPath, findExecutable, fetchJson, MIN_VRAM_MIB };

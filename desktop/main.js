@@ -1,8 +1,10 @@
 'use strict';
-// MosaLive desktop app: one window to set up and control the local caption service, plus an
-// always-on-top caption overlay fed by the computer's own audio (Windows loopback capture).
-const { app, BrowserWindow, Tray, Menu, ipcMain, protocol, net, session, desktopCapturer, shell, globalShortcut, nativeImage, screen, Notification } = require('electron');
+// MosaLive desktop app: installs and runs the local caption service that the Chrome extension
+// uses, and guides loading that extension. Advanced: an always-on-top overlay fed by the whole
+// computer's audio (Windows loopback capture) for apps outside Chrome.
+const { app, BrowserWindow, Tray, Menu, ipcMain, protocol, net, session, desktopCapturer, shell, globalShortcut, nativeImage, screen, Notification, clipboard } = require('electron');
 const path = require('node:path');
+const fs = require('node:fs');
 const os = require('node:os');
 const { pathToFileURL } = require('node:url');
 const P = require('./lib/paths');
@@ -42,6 +44,22 @@ async function refreshChecks() {
   lastChecks.plan = planFor(lastChecks.results);
   sendAll('checks', lastChecks);
   return lastChecks;
+}
+
+// Copies the bundled Chrome extension to a fixed folder, so the path the user loads in Chrome
+// survives app updates. Refreshed whenever the bundled version differs.
+function syncExtension() {
+  const source = path.join(ROOT, 'extension'), target = P.extensionDir(DATA);
+  const version = dir => { try { return JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8')).version; } catch { return null; } };
+  const bundled = version(source);
+  try {
+    if (bundled && version(target) !== bundled) {
+      fs.rmSync(target, { recursive: true, force: true });
+      fs.cpSync(source, target, { recursive: true });
+      service.log('Chrome 擴充功能已更新到 ' + bundled + '：' + target);
+    }
+  } catch (error) { service.log('無法複製 Chrome 擴充功能：' + error.message); }
+  return { path: target, version: version(target), bundled, updated: Boolean(bundled && version(target) === bundled) };
 }
 
 async function startService() {
@@ -103,7 +121,8 @@ function createOverlay() {
   overlay.setAlwaysOnTop(true, 'screen-saver');
   overlay.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   overlay.loadURL('mosalive://app/renderer/overlay.html');
-  overlay.once('ready-to-show', () => { overlay.showInactive(); applyLock(settings.get().locked); });
+  // Hidden until whole-computer captions start; Chrome-extension users never see it.
+  overlay.once('ready-to-show', () => applyLock(settings.get().locked));
   let saveTimer = null;
   const save = () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => overlay && settings.set({ overlayBounds: overlay.getBounds() }), 400); };
   overlay.on('move', save); overlay.on('resize', save);
@@ -124,9 +143,10 @@ function updateTray() {
   tray.setToolTip('MosaLive｜' + (capturing ? '字幕顯示中' : service.status.text));
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: '打開控制台', click: () => { control.show(); control.focus(); } },
-    { label: capturing ? '停止字幕' : '開始字幕', enabled: capturing || service.status.phase === 'ready', click: () => sendAll('command', 'toggle-capture') },
-    { label: '鎖定字幕框（點擊穿透）', type: 'checkbox', checked: s.locked, click: item => setSettings({ locked: item.checked }) },
-    { label: '顯示字幕框', click: () => overlay.showInactive() },
+    { label: service.status.phase === 'ready' ? '字幕服務：已就緒' : '字幕服務：' + service.status.text, enabled: false },
+    { type: 'separator' },
+    { label: capturing ? '停止整台電腦字幕' : '開始整台電腦字幕（進階）', enabled: capturing || service.status.phase === 'ready', click: () => sendAll('command', 'toggle-capture') },
+    { label: '鎖定字幕框（點擊穿透）', type: 'checkbox', checked: s.locked, visible: capturing, click: item => setSettings({ locked: item.checked }) },
     { type: 'separator' },
     { label: '結束 MosaLive', click: () => { quitting = true; app.quit(); } },
   ]));
@@ -146,22 +166,31 @@ function registerIpc() {
     const plan = Array.isArray(ids) ? ids.filter(id => STEPS[id]) : planFor(checks.results);
     setupBusy = true;
     try {
-      for (const id of plan) {
-        sendAll('setup', { id, state: 'running', label: STEPS[id].label });
+      for (const [index, id] of plan.entries()) {
+        const info = { id, label: STEPS[id].label, index: index + 1, total: plan.length };
+        sendAll('setup', { ...info, state: 'running' });
         const log = line => { service.log('[安裝] ' + line); };
         try { await runStep(id, { ...ctxBase(), openExternal: url => shell.openExternal(url) }, log); }
-        catch (error) { sendAll('setup', { id, state: 'failed', label: STEPS[id].label, error: error.message }); return refreshChecks(); }
-        sendAll('setup', { id, state: 'done', label: STEPS[id].label });
+        catch (error) { sendAll('setup', { ...info, state: 'failed', error: error.message }); return refreshChecks(); }
+        sendAll('setup', { ...info, state: 'done' });
       }
     } finally { setupBusy = false; }
-    return refreshChecks();
+    const after = await refreshChecks();
+    // Everything installed: start the service right away so the extension works.
+    if (plan.length && after.ready && settings.get().autoStartService && service.status.phase === 'stopped') startService().catch(e => service.log(e.message));
+    return after;
   });
-  ipcMain.handle('overlay:reset', () => { overlay.setBounds(defaultOverlayBounds()); overlay.showInactive(); return true; });
+  ipcMain.handle('overlay:reset', () => { overlay.setBounds(defaultOverlayBounds()); if (capturing) overlay.showInactive(); return true; });
   ipcMain.handle('open:logs', () => shell.openPath(path.join(DATA, 'logs')));
+  ipcMain.handle('extension:info', () => syncExtension());
+  ipcMain.handle('extension:open', () => shell.openPath(syncExtension().path));
+  // chrome:// pages cannot be opened from another app, so the address goes to the clipboard.
+  ipcMain.handle('extension:copy-url', () => { clipboard.writeText('chrome://extensions'); return true; });
+  ipcMain.handle('open:security', () => shell.openExternal(STEPS['smart-app-control'].url));
   ipcMain.on('caption', (_e, caption) => { if (overlay && !overlay.isDestroyed()) overlay.webContents.send('caption', caption); });
   ipcMain.on('capture:state', (_e, on) => {
     capturing = Boolean(on);
-    if (capturing && overlay && !overlay.isVisible()) overlay.showInactive();
+    if (overlay && !overlay.isDestroyed()) { if (capturing) overlay.showInactive(); else overlay.hide(); }
     sendAll('capture', capturing); updateTray();
   });
   ipcMain.on('overlay:lock', () => setSettings({ locked: true }));
@@ -216,7 +245,7 @@ app.whenReady().then(async () => {
   createControl(); createOverlay();
   tray = new Tray(nativeImage.createFromPath(ICON).resize({ width: 16, height: 16 }));
   tray.on('click', () => { control.show(); control.focus(); });
-  updateTray(); registerShortcuts();
+  updateTray(); registerShortcuts(); syncExtension();
   service.on('status', status => { sendAll('status', status); updateTray(); });
   service.on('log', line => sendAll('log', line));
   await service.watch();

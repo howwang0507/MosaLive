@@ -14,6 +14,8 @@ const STEPS = {
   'pull-translation': { label: '下載翻譯模型 ' + P.TRANSLATION_MODEL, size: '約 3.3 GB' },
   'download-asr': { label: '下載語音辨識模型 large-v3-turbo', size: '約 1.6 GB' },
   'gpu-driver': { label: '安裝 NVIDIA 驅動程式', size: '', url: 'https://www.nvidia.com/Download/index.aspx' },
+  // Only the owner can turn it off, in Windows Security; the app just opens that page.
+  'smart-app-control': { label: '打開「應用程式與瀏覽器控制」設定', size: '', url: 'windowsdefender://appbrowser' },
 };
 // The order the "install everything missing" button follows.
 const ORDER = ['install-python', 'install-ollama', 'create-env', 'cuda-wheels', 'pull-translation', 'download-asr'];
@@ -63,7 +65,7 @@ async function runStep(id, ctx, log, deps = {}) {
     await must(winget, ['install', '-e', '--id', step.winget, '--silent', '--accept-package-agreements', '--accept-source-agreements']);
     return;
   }
-  if (id === 'gpu-driver') { ctx.openExternal(step.url); return; }
+  if (id === 'gpu-driver' || id === 'smart-app-control') { ctx.openExternal(step.url); return; }
 
   if (id === 'create-env' || id === 'cuda-wheels') {
     const dir = P.envDir(ctx);

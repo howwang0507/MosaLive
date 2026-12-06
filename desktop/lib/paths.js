@@ -25,6 +25,9 @@ function envDir({ packaged, root, data }) {
   return packaged ? path.join(data, 'python') : path.join(root, '.venv-win');
 }
 
+// The Chrome extension is copied here so its folder stays put across app updates.
+const extensionDir = data => path.join(data, 'chrome-extension');
+
 const venvPython = dir => path.join(dir, 'Scripts', 'python.exe');
 
 // Existing project environments first (the GPU test environment is what START_WINDOWS.bat prefers).
@@ -89,5 +92,5 @@ function serviceEnv(base, { nodeExe, extraPath = [] }) {
   return env;
 }
 
-module.exports = { DEFAULT_ENV, TRANSLATION_MODEL, ASR_REPO, CUDA_WHEELS, runtimeRoot, dataRoot, envDir, venvPython,
+module.exports = { extensionDir, DEFAULT_ENV, TRANSLATION_MODEL, ASR_REPO, CUDA_WHEELS, runtimeRoot, dataRoot, envDir, venvPython,
   pythonCandidates, findPython, hubDir, findAsrModel, cudaWheelDirs, knownExecutable, serviceEnv };
