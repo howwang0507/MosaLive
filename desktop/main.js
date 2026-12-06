@@ -65,7 +65,8 @@ function syncExtension() {
 async function startService() {
   const checks = lastChecks || await refreshChecks();
   const python = P.findPython(ctxBase());
-  const env = P.serviceEnv(process.env, { nodeExe: process.execPath, extraPath: extraPath() });
+  const env = P.serviceEnv(process.env, { nodeExe: process.execPath, extraPath: extraPath(), lowVram: P.isLowVram(checks.gpus) });
+  if (env.MOSA_NMT_WARMUP === '0') service.log('顯示卡記憶體不足 6 GB：啟動時不預先載入翻譯模型，建議使用「只顯示原文」。');
   // launch.py would start Ollama too, but it needs it on PATH; starting it here also covers fresh installs.
   if (checks.ollama) { try { await ensureOllamaRunning(env, line => service.log(line)); } catch (e) { service.log(e.message); } }
   return service.start({ python, env });

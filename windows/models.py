@@ -33,6 +33,9 @@ CODE_REVISION=hashlib.sha256(b''.join((ROOT/'windows'/name).read_bytes() for nam
 ASR=os.environ.get('MOSA_ASR_MODEL','small')
 NMT=os.environ.get('MOSA_NMT_MODEL','gemma3:4b')
 NMT_ENGINE=os.environ.get('MOSA_NMT_ENGINE','ollama')
+# MOSA_NMT_WARMUP=0 skips loading the translator at startup, so a 4 GB GPU that only shows
+# source captions keeps its memory for speech recognition (START_WINDOWS_4GB.bat, desktop app).
+NMT_WARMUP=os.environ.get('MOSA_NMT_WARMUP','1')!='0'
 DEVICE=os.environ.get('MOSA_ASR_DEVICE','cuda')
 pool=ThreadPoolExecutor(max_workers=1)
 model=None;ready=False;failure=None
@@ -153,7 +156,9 @@ async def boot():
             return WhisperModel(ASR,device=DEVICE,compute_type='int8_float16' if DEVICE=='cuda' else 'int8',download_root=str(ROOT/'.models/windows'))
         loop=asyncio.get_running_loop();model=await loop.run_in_executor(pool,load)
         await loop.run_in_executor(pool,recognize,(ROOT/'web/test-ja.wav').read_bytes())
-        async with httpx.AsyncClient(timeout=180) as c:
+        if not NMT_WARMUP:print('Translator warm-up skipped (MOSA_NMT_WARMUP=0); it loads on the first translation request.',flush=True)
+        else:
+          async with httpx.AsyncClient(timeout=180) as c:
             r=await c.post('http://127.0.0.1:11434/api/generate',json={'model':NMT,'prompt':'こんにちはを繁體中文に翻訳','stream':False,'options':{'num_predict':16,'num_ctx':2048},'keep_alive':KEEP_ALIVE})
             r.raise_for_status()
             if NMT_ENGINE=='ollama':await check_placement(c,warn=True)

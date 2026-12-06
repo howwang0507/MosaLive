@@ -28,7 +28,8 @@ MosaLive 的 Windows 安裝程式與服務管理員。主要用法仍是 **Chrom
 ## 給開發者：從原始碼執行與打包
 
 - 從原始碼執行：雙擊 `START_DESKTOP_APP.bat`（第一次會 `npm install`）。開發模式直接使用專案裡現有的 `.venv-gpu-test` 或 `.venv-win`。
-- 打包安裝檔：雙擊 `BUILD_DESKTOP_APP.bat`，會先跑單元測試，再輸出 `dist\desktop\MosaLive-Setup-<版本>.exe`。必須在 Windows 上打包。
+- 打包發佈檔：雙擊 `BUILD_DESKTOP_APP.bat`，會先跑單元測試，再在 `dist\desktop` 產生安裝檔 `MosaLive-Setup-<版本>.exe`、`MosaLive-Chrome-Extension-<版本>.zip`、`SHA256SUMS.txt` 與 `RELEASE_NOTES.md`，四個檔案直接上傳到 GitHub Release。必須在 Windows 上打包。
+- 發佈前：`desktop/package.json`、`extension/manifest.json` 的版本號要一致，`CHANGELOG.md` 要有該版本的段落；單元測試會檢查。
 - 單元測試：`cd desktop` 後 `npm test`；啟動器的 `MOSA_NODE` 測試在 `tests/test_launcher_node.py`。
 
 ### 檔案位置
@@ -70,6 +71,6 @@ MosaLive 的 Windows 安裝程式與服務管理員。主要用法仍是 **Chrom
 ## 已知限制
 
 - 擴充功能尚未上架 Chrome 線上應用程式商店，需要「開發人員模式」手動載入一次；App 更新後要在 `chrome://extensions` 按重新載入。
-- 啟動服務時會先暖機翻譯模型；4 GB 顯示卡即使只用「只顯示原文」，也可能一開始就被翻譯模型占走記憶體（待處理）。
+- 顯示卡記憶體不足 6 GB 時，App 啟動服務會跳過翻譯模型暖機（`MOSA_NMT_WARMUP=0`，等同 `START_WINDOWS_4GB.bat`）；這時請用「只顯示原文」，切到翻譯仍會很慢。
 - 仍需要 NVIDIA 顯示卡（建議 8 GB）。App 沒有提供 CPU 模式。
 - 只有 Windows 版，沒有手機版。

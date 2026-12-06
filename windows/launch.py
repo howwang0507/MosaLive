@@ -7,13 +7,13 @@ try:
     with urllib.request.urlopen('http://127.0.0.1:8787/health',timeout=3) as response:
         existing=json.load(response)
     if existing.get('app')=='mosasub-live-local':
-        print('MosaSub is already running.' if existing.get('ready') else 'MosaSub is running; models are not ready yet.',flush=True)
+        print('MosaLive is already running.' if existing.get('ready') else 'MosaLive is running; models are not ready yet.',flush=True)
         if os.environ.get('MOSA_NO_BROWSER')!='1':webbrowser.open('http://localhost:8787')
         sys.exit(0)
 except (OSError,ValueError):pass
 for port in (8787,8790):
     with socket.socket() as s:
-        if s.connect_ex(('127.0.0.1',port))==0:sys.exit(f'Port {port} busy. Close the previous MosaSub window first.')
+        if s.connect_ex(('127.0.0.1',port))==0:sys.exit(f'Port {port} busy. Close the previous MosaLive window first.')
 # The desktop app passes its bundled Node (Electron with ELECTRON_RUN_AS_NODE=1) via MOSA_NODE.
 node=os.environ.get('MOSA_NODE') or shutil.which('node')
 if not node:sys.exit('Install Node.js 22+ and reopen this window.')
@@ -54,8 +54,8 @@ try:
                 print('Ollama was already running, so its own VRAM settings apply. Run SET_OLLAMA_SPEED.bat once and restart Ollama for faster translation.',flush=True)
         except Exception:
             ollama=shutil.which('ollama')
-            if not ollama:raise RuntimeError('Ollama is unavailable. Start or install Ollama before MosaSub.')
-            # Ollama is shared infrastructure: leave it running when MosaSub exits.
+            if not ollama:raise RuntimeError('Ollama is unavailable. Start or install Ollama before MosaLive.')
+            # Ollama is shared infrastructure: leave it running when MosaLive exits.
             subprocess.Popen([ollama,'serve'],env=dict(os.environ,**{k:os.environ.get(k,v) for k,v in OLLAMA_SPEED.items()}),stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,
                              creationflags=subprocess.CREATE_NO_WINDOW if os.name=='nt' else 0)
             available=None
@@ -82,7 +82,7 @@ try:
             if child.poll() is None and now-started_at[i]>=300:retries[i]=0
             if child.poll() is not None:
                 if not restart_at[i]:
-                    if retries[i]>=5:raise RuntimeError('Service repeatedly failed. Check Ollama, model settings and available memory before restarting MosaSub.')
+                    if retries[i]>=5:raise RuntimeError('Service repeatedly failed. Check Ollama, model settings and available memory before restarting MosaLive.')
                     retries[i]+=1;restart_at[i]=now+min(8,2**min(retries[i]-1,3))
                     print(time.strftime('%Y-%m-%d %H:%M:%S')+f' {("models", "bridge")[i]} exited: code={child.returncode}, uptime={now-started_at[i]:.0f}s; restart attempt={retries[i]}.',flush=True)
                 if now>=restart_at[i]:

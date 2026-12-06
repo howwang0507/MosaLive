@@ -39,7 +39,7 @@
  .quiet .status[data-caption="true"]{display:none}.quiet .bar{opacity:.55}.quiet:hover .bar,.quiet:focus-within .bar{opacity:1}
  .box.through{min-height:0;padding:12px 20px}
  @media(max-width:600px){.box{padding:10px 34px}.box.through{padding:10px 12px}.panel{max-height:30vh;justify-content:flex-start}.panel label{flex-wrap:wrap}}
- </style><section class="box" aria-label="MosaSub 字幕">
+ </style><section class="box" aria-label="MosaLive 字幕">
  <div class="bar"><button class="drag" aria-label="移動字幕" title="拖曳移動字幕；方向鍵微調"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg></button><button class="toggle" aria-label="字幕設定" title="字幕設定" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 3-.5 3-2 1.2L3.7 6.2l-2 3.5L4 11.6v2.3l-2.3 1.9 2 3.5 2.8-1 2 1.2.5 2.5h4l.5-2.5 2-1 2.8.8 2-3.5-2.3-1.9v-2.3l2.3-1.9-2-3.5-2.8 1-2-1.2L13 3Z"/><circle cx="11" cy="12.5" r="3"/></svg></button><button class="quiet-toggle" aria-label="專心閱讀" aria-pressed="false" title="隱藏狀態資訊"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="m3 3 18 18"/></svg></button></div>
  <div class="panel" hidden>
  <label>字級 <input class="size" type="range" min="16" max="36" aria-label="字幕字級"><output class="sizeValue"></output></label>
@@ -59,7 +59,7 @@
  const closeButton=document.createElement('button');closeButton.className='close';closeButton.textContent='×';closeButton.title='停止收音並關閉字幕';closeButton.setAttribute('aria-label',closeButton.title);$('.bar').prepend(closeButton);
  closeButton.onclick=async()=>{
   closeButton.disabled=true;
-  try{const result=await chrome.runtime.sendMessage({target:'capture-close'});if(!result?.ok)throw Error(result?.error||'關閉控制未回應：請在 chrome://extensions 重新載入 MosaSub，再重新整理影片分頁');closed=true;clear();clearTimeout(statusTimer);host.style.display='none';}
+  try{const result=await chrome.runtime.sendMessage({target:'capture-close'});if(!result?.ok)throw Error(result?.error||'關閉控制未回應：請在 chrome://extensions 重新載入 MosaLive，再重新整理影片分頁');closed=true;clear();clearTimeout(statusTimer);host.style.display='none';}
   catch(error){hint.textContent=error.message;}finally{closeButton.disabled=false;}
  };
  function playerBounds(){

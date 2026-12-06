@@ -79,9 +79,12 @@ function knownExecutable(name, env) {
   return table[name] || [];
 }
 
-function serviceEnv(base, { nodeExe, extraPath = [] }) {
+function serviceEnv(base, { nodeExe, extraPath = [], lowVram = false }) {
   const env = { ...base };
   for (const [key, value] of Object.entries(DEFAULT_ENV)) if (!env[key]) env[key] = value;
+  // Under 6 GB the translator would crowd out speech recognition, so it is not loaded at startup
+  // (it still loads on the first translation request). Same as START_WINDOWS_4GB.bat.
+  if (lowVram && !env.MOSA_NMT_WARMUP) env.MOSA_NMT_WARMUP = '0';
   env.MOSA_NO_BROWSER = '1';
   env.PYTHONIOENCODING = 'utf-8';
   env.PYTHONUTF8 = '1';
@@ -92,5 +95,8 @@ function serviceEnv(base, { nodeExe, extraPath = [] }) {
   return env;
 }
 
-module.exports = { extensionDir, DEFAULT_ENV, TRANSLATION_MODEL, ASR_REPO, CUDA_WHEELS, runtimeRoot, dataRoot, envDir, venvPython,
+const LOW_VRAM_MIB = 6000;
+const isLowVram = gpus => Boolean(gpus?.length) && Math.max(...gpus.map(g => g.memoryMiB)) < LOW_VRAM_MIB;
+
+module.exports = { LOW_VRAM_MIB, isLowVram, extensionDir, DEFAULT_ENV, TRANSLATION_MODEL, ASR_REPO, CUDA_WHEELS, runtimeRoot, dataRoot, envDir, venvPython,
   pythonCandidates, findPython, hubDir, findAsrModel, cudaWheelDirs, knownExecutable, serviceEnv };

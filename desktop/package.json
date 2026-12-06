@@ -4,14 +4,15 @@
   "version": "0.4.1",
   "description": "MosaLive 本機即時字幕（Windows 桌面版）",
   "author": "MingHao Wang (howwang0507)",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "private": true,
   "main": "main.js",
   "scripts": {
     "start": "electron .",
     "test": "node --test \"test/*.test.*\"",
     "dist": "electron-builder --win nsis",
-    "dist:dir": "electron-builder --dir"
+    "dist:dir": "electron-builder --dir",
+    "release": "node scripts/release.js"
   },
   "devDependencies": {
     "electron": "45.2.3",
@@ -42,6 +43,8 @@
           "glossary.json",
           "asr_glossary.json",
           "package.json",
+          "LICENSE",
+          "PRIVACY.md",
           "THIRD_PARTY_NOTICES.md",
           "licenses/**",
           "extension/**",

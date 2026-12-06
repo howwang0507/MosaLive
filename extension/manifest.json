@@ -1,7 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "MosaSub Live 校園原型",
-  "version": "0.3.6",
+  "name": "MosaLive",
+  "description": "把 Chrome 分頁的直播即時轉成字幕：華語原文或外語翻成繁中。在你的電腦上處理，不上傳雲端。",
+  "version": "0.4.1",
+  "icons": {"16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png"},
   "minimum_chrome_version": "116",
   "permissions": [
     "activeTab",
@@ -15,7 +17,8 @@
     "http://localhost:8787/*"
   ],
   "action": {
-    "default_title": "選擇收音分頁與字幕控制",
+    "default_title": "MosaLive 字幕控制",
+    "default_icon": {"16": "icons/icon16.png", "32": "icons/icon32.png"},
     "default_popup": "popup.html"
   },
   "commands": {

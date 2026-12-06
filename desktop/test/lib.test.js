@@ -180,3 +180,22 @@ test('checks: Smart App Control on blocks, and a 4 GB card is limited to source-
 test('extension folder lives in the data folder', () => {
   assert.equal(P.extensionDir('/d'), path.join('/d', 'chrome-extension'));
 });
+
+test('low-VRAM cards skip the translator warm-up unless the user set it', () => {
+  assert.equal(P.isLowVram([{ name: 'RTX 3050 Laptop', memoryMiB: 4096 }]), true);
+  assert.equal(P.isLowVram([{ name: 'RTX 4060 Ti', memoryMiB: 8188 }]), false);
+  assert.equal(P.isLowVram([]), false);
+  assert.equal(P.serviceEnv({}, { lowVram: true }).MOSA_NMT_WARMUP, '0');
+  assert.equal(P.serviceEnv({ MOSA_NMT_WARMUP: '1' }, { lowVram: true }).MOSA_NMT_WARMUP, '1');
+  assert.equal('MOSA_NMT_WARMUP' in P.serviceEnv({}, {}), false);
+});
+
+test('app, extension and changelog versions match', () => {
+  const root = path.resolve(__dirname, '..', '..');
+  const version = require('../package.json').version;
+  const manifest = path.join(root, 'extension', 'manifest.json'), changelog = path.join(root, 'CHANGELOG.md');
+  if (!fs.existsSync(changelog)) return; // only in the full repository
+  assert.equal(JSON.parse(fs.readFileSync(manifest, 'utf8')).version, version);
+  const { sectionFor } = require('../scripts/release.js');
+  assert.ok(sectionFor(fs.readFileSync(changelog, 'utf8'), version), 'CHANGELOG.md needs a ' + version + ' section');
+});

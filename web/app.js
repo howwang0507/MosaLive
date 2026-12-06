@@ -53,7 +53,7 @@ function displayCaptions(mode){
 try{const saved=localStorage.getItem('mosaDisplayMode');if(['both','zh','original'].includes(saved))$('displayMode').value=saved;}catch{}
 displayCaptions($('displayMode').value);
 $('displayMode').onchange=e=>{displayCaptions(e.target.value);halt?.setSourceOnly?.(e.target.value==='original');clear();try{localStorage.setItem('mosaDisplayMode',e.target.value);}catch{}};
-$('export').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify({note:'機器結果未人工校對；fixture 為預寫示範',records},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='mosasub-session.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};
+$('export').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify({note:'機器結果未人工校對；fixture 為預寫示範',records},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='mosalive-session.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};
 window.addEventListener('beforeunload',stop);
 
 $('sample').onclick=async()=>{
@@ -73,7 +73,7 @@ $('sample').onclick=async()=>{
  }catch(e){if(token===epoch){clear();$('status').textContent=e.message;}}
  finally{if(ctx)await ctx.close();}
 };
-async function readiness(){try{const h=await(await fetch('/health')).json();$('health').textContent=h.ready?'● 本機自動語言辨識＋繁中翻譯已就緒':h.models?.error?'模型啟動失敗：'+h.models.error:h.configured?'◌ 模型載入中，請稍候…':'尚未啟動本機模型，請雙擊「開始測試.command」';}catch{$('health').textContent='本機服務未啟動';}}
+async function readiness(){try{const h=await(await fetch('/health')).json();$('health').textContent=h.ready?'● 本機自動語言辨識＋繁中翻譯已就緒':h.models?.error?'模型啟動失敗：'+h.models.error:h.configured?'◌ 模型載入中，請稍候…':'尚未啟動本機模型，請打開 MosaLive App 或執行 START_WINDOWS.bat';}catch{$('health').textContent='本機服務未啟動';}}
 readiness();setInterval(readiness,5000);
 $('streamsample').onclick=async()=>{stop();const token=epoch;try{
  $('video').src=samplePath();$('video').loop=true;$('placeholder').hidden=true;await $('video').play();

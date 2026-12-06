@@ -23,4 +23,7 @@ MosaLive 是在您自己的 Windows 電腦上執行的即時字幕工具，由�
 6. 使用規範
 請只在您有權收看的內容上使用，並遵守各影音平台的使用條款與著作權規定。
 
+7. 授權
+MosaLive 的程式碼以 MIT 授權釋出（見安裝資料夾 resources\runtime\LICENSE），可免費使用、修改與再發佈。
+
 專案網址：https://github.com/howwang0507/MosaLive

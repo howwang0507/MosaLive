@@ -43,7 +43,7 @@ function selection(){
  const isCurrent=Number($('source').value)===current.id;
  $('start').textContent=isCurrent?'翻譯此分頁':'前往所選分頁';
  $('start').disabled=!$('source').value;
- $('hint').textContent=isCurrent?'收取此分頁全部聲音；請暫停同頁其他播放器。':'前往後，再點 MosaSub 圖示啟動。瀏覽器需要你在收音分頁授權。';
+ $('hint').textContent=isCurrent?'收取此分頁全部聲音；請暫停同頁其他播放器。':'前往後，再點 MosaLive 圖示啟動。瀏覽器需要你在收音分頁授權。';
 }
 async function run(fn){$('error').textContent='';$('start').disabled=true;$('stop').disabled=true;try{await fn();await refresh();}catch(e){$('error').textContent=e.message;}finally{selection();}}
 $('source').onchange=selection;
