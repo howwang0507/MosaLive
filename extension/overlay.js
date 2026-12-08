@@ -63,8 +63,12 @@
  .panel-actions{display:flex;justify-content:flex-end;gap:8px}
  .panel-actions button{min-height:34px}
  @media(max-width:700px){.processing-grid{grid-template-columns:1fr}.option-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{max-height:65vh}}
- @media(max-width:420px){.option-grid{grid-template-columns:1fr}.panel{padding:10px}.panel-actions{justify-content:stretch}.panel-actions button{flex:1}}</style><section class="box" aria-label="MosaLive 字幕">
- <div class="bar"><button class="drag" aria-label="移動字幕" title="拖曳移動字幕；方向鍵微調"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg></button><button class="toggle" aria-label="字幕設定" title="字幕設定" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 3-.5 3-2 1.2L3.7 6.2l-2 3.5L4 11.6v2.3l-2.3 1.9 2 3.5 2.8-1 2 1.2.5 2.5h4l.5-2.5 2-1 2.8.8 2-3.5-2.3-1.9v-2.3l2.3-1.9-2-3.5-2.8 1-2-1.2L13 3Z"/><circle cx="11" cy="12.5" r="3"/></svg></button><button class="quiet-toggle" aria-label="專心閱讀" aria-pressed="false" title="隱藏狀態資訊"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="m3 3 18 18"/></svg></button></div>
+ @media(max-width:420px){.option-grid{grid-template-columns:1fr}.panel{padding:10px}.panel-actions{justify-content:stretch}.panel-actions button{flex:1}} .history{pointer-events:auto;text-align:left;font-size:14px;line-height:1.45;max-height:30vh;overflow:auto;border-top:1px solid #415361;margin-top:8px;padding-top:4px;scrollbar-width:thin}
+ .history ol{margin:0;padding:0;list-style:none}.history li{display:flex;gap:8px;align-items:flex-start;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+ .history .h-text{flex:1;min-width:0}.history .h-src{color:#d6e2eb;font-size:.9em}.history .h-zh{font-weight:600}
+ .history .copy{padding:2px 8px;font-size:12px}.history .empty{color:#b9c8d3;font-size:12px}
+ .through .history{display:none!important}</style><section class="box" aria-label="MosaLive 字幕">
+ <div class="bar"><button class="drag" aria-label="移動字幕" title="拖曳移動字幕；方向鍵微調"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg></button><button class="toggle" aria-label="字幕設定" title="字幕設定" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 3-.5 3-2 1.2L3.7 6.2l-2 3.5L4 11.6v2.3l-2.3 1.9 2 3.5 2.8-1 2 1.2.5 2.5h4l.5-2.5 2-1 2.8.8 2-3.5-2.3-1.9v-2.3l2.3-1.9-2-3.5-2.8 1-2-1.2L13 3Z"/><circle cx="11" cy="12.5" r="3"/></svg></button><button class="history-toggle" aria-label="字幕歷史" title="最近 10 句字幕" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 3.5v5h5M12 7.5V12l3 2"/></svg></button><button class="quiet-toggle" aria-label="專心閱讀" aria-pressed="false" title="隱藏狀態資訊"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="m3 3 18 18"/></svg></button></div>
  <div class="panel" hidden>
  <div class="panel-heading"><strong>處理速度</strong><span>字級、背景和停留時間只改顯示，不會加快辨識。</span></div>
  <div class="processing-grid">
@@ -86,7 +90,7 @@
   </div>
  </details>
  <div class="panel-actions"><button class="reset">重設字幕位置</button><button class="clear-caption">清除字幕</button></div>
- </div><div class="hint" role="status"></div><div class="status"></div><div class="original"></div><div class="translated" aria-live="polite"></div></section>`;
+ </div><div class="hint" role="status"></div><div class="status"></div><div class="original"></div><div class="translated" aria-live="polite"></div><div class="history" hidden><ol class="history-list" aria-label="最近字幕"></ol></div></section>`;
  const $=s=>shadow.querySelector(s),box=$('.box'),original=$('.original'),translated=$('.translated'),status=$('.status'),hint=$('.hint');
  const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
  const closeButton=document.createElement('button');closeButton.className='close';closeButton.textContent='×';closeButton.title='停止收音並關閉字幕';closeButton.setAttribute('aria-label',closeButton.title);$('.bar').prepend(closeButton);
@@ -102,6 +106,39 @@
   return {left:0,top:0,width:innerWidth,height:innerHeight};
  }
  let quietReading=false;
+ // Look-back of the last finals (0.4.3). Memory only: never saved, gone when the page goes away.
+ const HISTORY_MAX=10,captionHistory=[];let historyOpen=false,hovering=false;
+ const historyBox=$('.history'),historyList=$('.history-list'),historyToggle=$('.history-toggle');
+ function copyText(text){
+  const done=()=>{hint.textContent='已複製';};
+  const fallback=()=>{try{const area=document.createElement('textarea');area.value=text;area.setAttribute('readonly','');area.style.cssText='position:fixed;opacity:0';shadow.append(area);area.select();document.execCommand('copy');area.remove();done();}catch{hint.textContent='無法複製，請手動選取文字';}};
+  const clipboard=globalThis.navigator?.clipboard;
+  if(clipboard?.writeText)clipboard.writeText(text).then(done,fallback);else fallback();
+ }
+ function renderHistory(){
+  historyToggle.setAttribute('aria-expanded',String(historyOpen));historyBox.hidden=!historyOpen;
+  if(!historyOpen)return;
+  const items=captionHistory.slice().reverse().map(entry=>{
+   const li=document.createElement('li'),text=document.createElement('div'),copy=document.createElement('button');
+   text.className='h-text';
+   for(const [cls,value] of [['h-src',entry.original],['h-zh',entry.translation]])if(value){const line=document.createElement('div');line.className=cls;line.textContent=value;text.append(line);}
+   copy.className='copy';copy.textContent='複製';copy.title='複製這一句';copy.onclick=()=>copyText([entry.original,entry.translation].filter(Boolean).join('\n'));
+   li.append(text,copy);return li;
+  });
+  if(!items.length){const li=document.createElement('li');li.className='empty';li.textContent='還沒有定稿字幕';items.push(li);}
+  historyList.replaceChildren(...items);position();
+ }
+ historyToggle.onclick=()=>{historyOpen=!historyOpen;renderHistory();};renderHistory();
+ function remember(originalText,translationText){
+  if(!originalText&&!translationText)return;
+  captionHistory.push({original:originalText,translation:translationText});
+  if(captionHistory.length>HISTORY_MAX)captionHistory.shift();
+  if(historyOpen)renderHistory();
+ }
+ // Pointer over the caption keeps it on screen; the hold timer restarts when it leaves.
+ // Click-through mode never pauses: the caption must not react to the pointer there.
+ box.onmouseenter=()=>{if(settings.clickThrough)return;hovering=true;clearTimeout(expiry);};
+ box.onmouseleave=()=>{if(!hovering)return;hovering=false;if(original.textContent||translated.textContent)expire();};
  $('.quiet-toggle').onclick=()=>{quietReading=!quietReading;settings.quietReading=quietReading;paint();save();};
  function position(){
   if(closed)return;
@@ -115,6 +152,7 @@
   $('.quiet-toggle').setAttribute('aria-pressed',String(quietReading));$('.quiet-toggle').title=quietReading?'顯示狀態資訊':'隱藏狀態資訊';
   box.style.fontSize=settings.size+'px';box.style.background='rgba(0,0,0,'+settings.opacity/100+')';
   box.className='box'+(settings.outline?' outline':'')+(settings.clickThrough?' through':'')+(quietReading?' quiet':'');
+  if(settings.clickThrough&&hovering){hovering=false;if(original.textContent||translated.textContent)expire();}
   $('.outline-option').checked=settings.outline;$('.through-option').checked=settings.clickThrough;
   $('.final-option').checked=settings.finalOnly;$('.stable-option').checked=settings.stablePreview;$('.stable-original-option').checked=settings.stableOriginal;
   original.hidden=settings.displayMode==='zh';
@@ -146,7 +184,7 @@
  attach();paint();document.addEventListener('fullscreenchange',attach);window.addEventListener('resize',position);
  new ResizeObserver(position).observe(host);
  const followPlayer=setInterval(()=>{if(!document.hidden&&!closed)position();},750);
- window.addEventListener('pagehide',()=>{clearInterval(followPlayer);clearTimeout(partialTimer);clearTimeout(statusTimer);},{once:true});
+ window.addEventListener('pagehide',()=>{captionHistory.length=0;clearInterval(followPlayer);clearTimeout(partialTimer);clearTimeout(statusTimer);},{once:true});
  settingsRequest('get').then(data=>{
   if(dirty)return;const s=data||{};
   for(const k of ['size','opacity','x','y'])if(typeof s[k]==='number'&&Number.isFinite(s[k]))settings[k]=s[k];
@@ -193,6 +231,7 @@
  function clear(){finalVisible=false;clearTimeout(earlyTimer);earlyTimer=null;clearTimeout(expiry);clearTimeout(partialTimer);partialTimer=null;pendingPartial=null;original.removeAttribute('data-early');original.textContent='';translated.textContent='';}
  function expire(){
   clearTimeout(expiry);
+  if(hovering&&!settings.clickThrough)return;
   const visibleTexts = [original, translated].filter(node => !node.hidden).map(node => node.textContent);
   const readingTime = text => {
    const cjkCount = (text.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/gu) || []).length;
@@ -259,6 +298,7 @@
   status.textContent=(m.source_only?'語音辨識 · 未翻譯':m.reviewed?'AI 校對 · 非人工確認':'機器字幕 · 未校對')+(m.after_speech_ms!=null?' · 停句後 '+Math.round(m.after_speech_ms):' · 送出後 '+Math.round(m.transport_model_ms))+' ms';
   original.textContent=m.original||'';translated.textContent=m.translation||'';
   finalVisible=Boolean(original.textContent||translated.textContent);
+  remember(m.original||'',m.translation||'');
   original.removeAttribute('data-early');original.hidden=settings.displayMode==='zh'&&!m.translation_unavailable;
   if(m.translation_unavailable){status.removeAttribute('data-caption');status.textContent='翻譯暫時不可用，先保留原文；稍後自動嘗試恢復';}
   if(m.needs_human_review)status.textContent+=m.asr_uncertain?' · 原文辨識不確定':' · 譯文待確認';
