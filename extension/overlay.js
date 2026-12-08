@@ -31,7 +31,7 @@
  .bar svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
  .bar button[aria-pressed="true"],.bar button[aria-expanded="true"]{background:#3a5260;border-color:#a9d7e5}
  .quiet-toggle .eye-slash{display:none}.quiet .quiet-toggle .eye-slash{display:block}
- .box{min-height:120px}.bar .close{font-size:20px;line-height:1;color:#f0c3bb}
+ .box{min-height:148px}.bar .close{font-size:20px;line-height:1;color:#f0c3bb}
  .through .bar{display:flex!important}.through .bar button{display:none}.through .bar .close{display:inline-flex;pointer-events:auto!important}
  button:hover,select:hover{background:#35424f}
  .panel{background:rgba(23,32,41,.96);border:1px solid #586b7b;border-radius:8px;padding:14px;gap:14px;max-height:35vh;overflow:auto;margin-bottom:10px}
@@ -67,9 +67,13 @@
  .history ol{margin:0;padding:0;list-style:none}.history li{display:flex;gap:8px;align-items:flex-start;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.08)}
  .history .h-text{flex:1;min-width:0}.history .h-src{color:#d6e2eb;font-size:.9em}.history .h-zh{font-weight:600}
  .history .copy{padding:2px 8px;font-size:12px}.history .empty{color:#b9c8d3;font-size:12px}
- .through .history{display:none!important}</style><section class="box" aria-label="MosaLive 字幕">
+ .through .history{display:none!important}
+ .scenario{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;text-align:left}.scenario-label{flex-basis:100%;display:flex;gap:10px;align-items:baseline}.scenario-label strong{font-size:14px;color:#f4f7fa}
+ .scenario button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;flex:1;min-width:120px;text-align:left;padding:8px 10px}.scenario button small{font-size:11px;color:#b9c8d3;font-weight:400}
+ .scenario button[aria-pressed="true"]{background:#3a5260;border-color:#a9d7e5}.scenario-current{font-size:11px;color:#b9c8d3}</style><section class="box" aria-label="MosaLive 字幕">
  <div class="bar"><button class="drag" aria-label="移動字幕" title="拖曳移動字幕；方向鍵微調"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg></button><button class="toggle" aria-label="字幕設定" title="字幕設定" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 3-.5 3-2 1.2L3.7 6.2l-2 3.5L4 11.6v2.3l-2.3 1.9 2 3.5 2.8-1 2 1.2.5 2.5h4l.5-2.5 2-1 2.8.8 2-3.5-2.3-1.9v-2.3l2.3-1.9-2-3.5-2.8 1-2-1.2L13 3Z"/><circle cx="11" cy="12.5" r="3"/></svg></button><button class="history-toggle" aria-label="字幕歷史" title="最近 10 句字幕" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 3.5v5h5M12 7.5V12l3 2"/></svg></button><button class="quiet-toggle" aria-label="專心閱讀" aria-pressed="false" title="隱藏狀態資訊"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="m3 3 18 18"/></svg></button></div>
  <div class="panel" hidden>
+ <div class="scenario" role="group" aria-label="使用情境"><div class="scenario-label"><strong>使用情境</strong><span class="scenario-current" role="status"></span></div><button class="preset-live" aria-pressed="false">追實況<small>低延遲：先出穩定譯文，雙字幕</small></button><button class="preset-watch" aria-pressed="false">專心追劇<small>不跳動：只顯示繁中定稿，依字數停留</small></button><button class="preset-learn" aria-pressed="false">學外語<small>雙字幕：原文先出，停留 8 秒</small></button></div>
  <div class="panel-heading"><strong>處理速度</strong><span>字級、背景和停留時間只改顯示，不會加快辨識。</span></div>
  <div class="processing-grid">
   <div class="setting-card"><label>字幕內容<select class="language"><option value="both">雙字幕（原文＋繁中）</option><option value="zh">僅繁中</option><option value="original">僅原文（略過翻譯）</option></select></label><p>需要最快顯示時，選「僅原文」。</p></div>
@@ -106,6 +110,14 @@
   return {left:0,top:0,width:innerWidth,height:innerHeight};
  }
  let quietReading=false;
+ const SCENARIOS={
+  live:{review:false,finalOnly:false,stablePreview:true,stableOriginal:false,displayMode:'both',holdMs:3000},
+  watch:{review:false,finalOnly:true,stablePreview:false,stableOriginal:false,displayMode:'zh',holdMs:-1},
+  learn:{review:false,finalOnly:true,stablePreview:false,stableOriginal:true,displayMode:'both',holdMs:8000}
+ };
+ const PRESETS={...SCENARIOS,read:SCENARIOS.watch,light:{review:false,finalOnly:true,displayMode:'zh',holdMs:5000},original:{review:false,finalOnly:true,displayMode:'original',holdMs:-1}};
+ const SCENARIO_NAMES={live:'追實況',watch:'專心追劇',learn:'學外語'};
+ function currentScenario(){return Object.keys(SCENARIOS).find(name=>Object.entries(SCENARIOS[name]).every(([k,v])=>settings[k]===v))||null;}
  // Look-back of the last finals (0.4.3). Memory only: never saved, gone when the page goes away.
  const HISTORY_MAX=10,captionHistory=[];let historyOpen=false,hovering=false;
  const historyBox=$('.history'),historyList=$('.history-list'),historyToggle=$('.history-toggle');
@@ -164,6 +176,9 @@
   $('.language').value=settings.displayMode;$('.quality').value=settings.review?'review':'fast';
   $('.asr').value=settings.asrMode;
   $('.hold').value=String(settings.holdMs);
+  const scenario=currentScenario();
+  for(const name of ['live','watch','learn'])$('.preset-'+name).setAttribute('aria-pressed',String(scenario===name));
+  $('.scenario-current').textContent='目前：'+(scenario?SCENARIO_NAMES[scenario]:'自訂');
   position();
  }
  async function settingsRequest(type,settings){
@@ -243,19 +258,21 @@
  }
  $('.hold').onchange=e=>{const value=Number(e.target.value);if(![-1,0,2000,3000,5000,8000].includes(value))return;settings.holdMs=value;save();expire();};
  $('.clear-caption').onclick=clear;
+ // Scenario presets (0.4.3) only set existing display/processing options; models and VAD are untouched.
+ function applyPreset(name){
+  if(!Object.hasOwn(PRESETS,name))return;
+  Object.assign(settings,PRESETS[name]);clear();paint();save();
+  Promise.all([
+   chrome.runtime.sendMessage({target:'offscreen',type:'quality',review:settings.review}),
+   chrome.runtime.sendMessage({target:'offscreen',type:'display',sourceOnly:settings.displayMode==='original'})
+  ]).then(results=>{hint.textContent=results.every(r=>r?.ok)?'已套用；處理中的字幕完成後使用新設定':'已保存，下次收音套用';}).catch(()=>{hint.textContent='已保存，下次收音套用';});
+ }
+ for(const name of Object.keys(SCENARIOS))$('.preset-'+name).onclick=()=>applyPreset(name);
  function receive(m){
   if(m.target!=='overlay')return;
   if(m.reset){closed=false;host.style.display='';position();}
   if(closed)return;
-  if(m.type==='apply-preset'){
-   const presets={light:{review:false,finalOnly:true,displayMode:'zh',holdMs:5000},read:{review:false,finalOnly:true,displayMode:'zh',holdMs:-1},learn:{review:false,finalOnly:false,displayMode:'both',holdMs:8000},original:{review:false,finalOnly:true,displayMode:'original',holdMs:-1}};
-   if(!presets[m.preset])return;
-   Object.assign(settings,presets[m.preset]);clear();paint();save();
-   Promise.all([
-    chrome.runtime.sendMessage({target:'offscreen',type:'quality',review:settings.review}),
-    chrome.runtime.sendMessage({target:'offscreen',type:'display',sourceOnly:settings.displayMode==='original'})
-   ]).then(results=>{hint.textContent=results.every(r=>r?.ok)?'已套用；處理中的字幕完成後使用新設定':'已保存，下次收音套用';}).catch(()=>{hint.textContent='已保存，下次收音套用';});return;
-  }
+  if(m.type==='apply-preset'){applyPreset(m.preset);return;}
   if(m.type==='clear-caption'){clear();return;}
   if(m.type==='toggle-through'){settings.clickThrough=!settings.clickThrough;paint();save();return;}
   if(m.type==='cycle-display'){

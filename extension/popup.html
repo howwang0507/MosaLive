@@ -14,7 +14,7 @@
 <div class="actions"><button id="start" disabled>翻譯此分頁</button><button id="stop" disabled>停止收音</button></div>
 <p id="error" role="alert"></p></section>
 <section aria-label="快速控制"><div class="actions"><button id="recover" disabled>重新接續字幕</button><button id="through">切換點擊穿透</button></div><p class="help">字幕卡住時可重新接續，會略過積壓音訊。</p>
-<label for="preset">使用情境</label><select id="preset"><option value="light">省運算：繁中定稿、關閉二次校對</option><option value="read">閱讀：繁中定稿、自動停留</option><option value="learn">學語言：雙字幕、停留 8 秒</option><option value="original">僅原文：省去翻譯推論</option></select><button id="apply-preset">套用至收音分頁</button><p id="preset-status" role="status"></p></section>
+<label for="preset">使用情境</label><select id="preset"><option value="live">追實況：低延遲，先出穩定譯文</option><option value="watch">專心追劇：繁中定稿、依字數停留</option><option value="learn">學外語：雙字幕、原文先出、停留 8 秒</option><option value="light">省運算：繁中定稿、關閉二次校對</option><option value="original">僅原文：省去翻譯推論</option></select><button id="apply-preset">套用至收音分頁</button><p id="preset-status" role="status"></p></section>
 <p class="shortcuts"><kbd>Alt S</kbd> 收音　<kbd>Alt C</kbd> 清除　<kbd>Alt D</kbd> 切換語言</p>
 <details><summary>服務狀態與版本</summary><button id="check-service">檢查本機服務</button><p id="service-status" role="status"></p></details>
 <details><summary>本次收音統計</summary><pre id="session-stats">尚未收音</pre><p>保留最近 60 分鐘。字幕間隔包含自然停頓，不代表翻譯耗時。</p></details>
