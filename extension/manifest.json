@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "MosaLive",
   "description": "把 Chrome 分頁的直播即時轉成字幕：華語原文或外語翻成繁中。在你的電腦上處理，不上傳雲端。",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxKKCxcbkWCes1gUuY43HEO8JPtzd97L1oQq0d9IuKkAmJvKl6HtOc+1rlebL3zvV0+2jZllPREVyv9IjTQvMTiXh/QBYpcTgCPxn/CeqUx75Iz7dTFxtmeGCg7fiR1qTycbcsjgdu0G4gRAxB1tFeFMqtxkyQBoeVFL2kx5G9+jBnlw+bwjyRCwMvOHxKm1Kp3edrHLsV+7wK5um9A0HseKTnACvxBtZBUrcnyuyCd1NPbYov2ELEoK4hReH6UFisPUc/Kiipvgz6XUNtmmedf60X9HY6FnX77ExUideonmJyG0wGdIwbHQ+D8sO8Y3BNf8mO+tMw76+pXU75ZXe9wIDAQAB",
   "icons": {"16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png"},
   "minimum_chrome_version": "116",
