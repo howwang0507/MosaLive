@@ -13,6 +13,10 @@ test('offscreen starts with runtime only and receives review setting',async()=>{
  vm.runInNewContext(code,{...context,SessionStats});
  const result=await new Promise(resolve=>listener({target:'offscreen',type:'start',tabId:1,id:'test',review:false},{},resolve));
  assert.equal(result.ok,true);assert.equal(options.quality,false);
+ await options.onEvent({type:'audio-level',rms_dbfs:-25});
+ const state=await new Promise(resolve=>listener({target:'offscreen',type:'state'},{},resolve));
+ assert.equal(state.audio.rms_dbfs,-25);
+ assert.ok(Number.isFinite(state.audio.observed_at));
 });
 
 test('settings without storage permission returns error instead of throwing',async()=>{

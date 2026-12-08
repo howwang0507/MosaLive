@@ -61,3 +61,26 @@ test('stable preview setting is saved',async()=>{
  nodes.get('.stable-option').onchange({target:{checked:true}});
  assert.equal(getSaved().stablePreview,true);
 });
+
+
+test('status visibility follows the saved quiet-reading preference without hiding captions',async()=>{
+ const {nodes,message}=await overlay({quietReading:true});
+ assert.equal(nodes.get('.status-option').checked,false);
+ assert.match(nodes.get('.box').className,/ quiet/);
+ send(message,{type:'status',text:'正在準備下一句'});
+ send(message,{type:'final',seq:1,original:'Hello',translation:'你好'});
+ assert.equal(nodes.get('.translated').textContent,'你好');
+ const source=readFileSync(new URL('../extension/overlay.js',import.meta.url),'utf8');
+ assert.match(source,/\.quiet \.status,\.quiet \.hint\{display:none\}/);
+});
+
+test('status checkbox and quick reading button stay synchronized and save the preference',async()=>{
+ const {nodes,getSaved}=await overlay();
+ assert.equal(nodes.get('.status-option').checked,true);
+ nodes.get('.status-option').onchange({target:{checked:false}});
+ assert.equal(getSaved().quietReading,true);
+ assert.equal(nodes.get('.quiet-toggle').getAttribute('aria-pressed'),'true');
+ nodes.get('.quiet-toggle').onclick();
+ assert.equal(nodes.get('.status-option').checked,true);
+ assert.equal(getSaved().quietReading,false);
+});

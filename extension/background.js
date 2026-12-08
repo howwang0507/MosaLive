@@ -40,7 +40,23 @@ async function stopClosedSource(tabId){
  finally{switching=false;}
 }
 chrome.tabs?.onRemoved?.addListener(id=>stopClosedSource(id));
-chrome.tabs?.onUpdated?.addListener((id,change)=>{if(change.status==='loading')stopClosedSource(id);});
+async function resumeNavigatedSource(id,change,tab){
+ if(!change.url&&!['loading','complete'].includes(change.status))return;
+ try{
+  const contexts=await chrome.runtime.getContexts({contextTypes:['OFFSCREEN_DOCUMENT']});
+  if(!contexts.length)return;
+  const state=await chrome.runtime.sendMessage({target:'offscreen',type:'state'});
+  if(!state?.active||state.tabId!==id)return;
+  if(change.status==='loading'||change.url){
+   await chrome.runtime.sendMessage({target:'offscreen',type:'navigation-reset',tabId:id});
+  }
+  if(change.status==='complete'||(change.url&&tab?.status==='complete')){
+   if(!/^https?:\/\//.test(tab?.url||change.url||''))return;
+   await chrome.scripting.executeScript({target:{tabId:id},files:['overlay.js','playback.js']});
+  }
+ }catch(e){await chrome.action.setTitle({title:'切換頁面後字幕恢復未完成：'+e.message}).catch(()=>{});}
+}
+chrome.tabs?.onUpdated?.addListener(resumeNavigatedSource);
 async function toggleCapture(tab){
  if(switching)throw Error('正在切換，請稍候');switching=true;
  let created=false;

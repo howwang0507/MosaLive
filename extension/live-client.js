@@ -14,6 +14,7 @@ export function liveInput({base,onEvent,sourceOnly=false,quality=false,asrMode='
  let restartTimer=null,processingFailures=0,suspended=false,recoveryTimer=null,recoveries=0;
  let lastActivity=0,lastAudible=0,lastCaption=performance.now();
  let captureGaps=0,captureGapMs=0;
+ let lastLevelAt=-Infinity;
  const current=f=>active&&f.gen===generation&&flights.includes(f);
  const metrics=()=>onEvent({type:'metrics',received_audio_ms:received/16,dropped_audio_ms:dropped/16,
   replayed_audio_ms:replayed/16,reconnects,auto_recoveries:recoveries,queue_audio_ms:(received-next)/16,in_flight_batches:flights.length,
@@ -146,7 +147,12 @@ export function liveInput({base,onEvent,sourceOnly=false,quality=false,asrMode='
    if(data?.flush){flush=true;drain();return;}
    if(!(data instanceof Float32Array))return;
    const now=performance.now();let energy=0;for(const x of data)energy+=x*x;
-   if(data.length&&Math.sqrt(energy/data.length)>.006)lastAudible=now;
+   const rms = data.length ? Math.sqrt(energy / data.length) : 0;
+   if (data.length && now - lastLevelAt >= 500) {
+    lastLevelAt = now;
+    onEvent({type:'audio-level', rms_dbfs:20 * Math.log10(Math.max(rms, 0.00001585))});
+   }
+   if(rms>.006)lastAudible=now;
    if(now-lastActivity>=5000&&!suspended&&!restartTimer&&!flights.some(f=>f.retryTimer)){
     lastActivity=now;
     onEvent({type:'activity',text:now-lastAudible>5000?'目前音量很低，等待聲音':now-lastCaption>15000?'持續收到聲音，但尚未產生字幕；可能是音樂或辨識延遲':'持續收音中'});

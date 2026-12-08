@@ -1,6 +1,10 @@
 export class SessionStats {
- constructor(now=Date.now){this.now=now;this.started=now();this.buckets=[];this.recent=[];this.lastFinal=null;this.metrics={};this.status='等待音訊';}
+ constructor(now=Date.now){this.now=now;this.started=now();this.buckets=[];this.recent=[];this.lastFinal=null;this.metrics={};this.status='等待音訊';this.audio=null;}
  accept(e){
+  if (e.type === 'audio-level') {
+   if (Number.isFinite(e.rms_dbfs)) this.audio = {rms_dbfs:e.rms_dbfs, observed_at:this.now()};
+   return;
+  }
   const minute=Math.floor((this.now()-this.started)/60000);
   if(this.buckets.at(-1)?.minute!==minute)this.buckets.push({minute,finals:0,latencies:[],gaps:[],dropped_ms:0,overflow_dropped_ms:0,playback_dropped_ms:0,recoveries:0,capture_gaps:0,capture_gap_ms:0});
   if(this.buckets.length>60)this.buckets.shift();const b=this.buckets.at(-1);
@@ -33,7 +37,7 @@ export class SessionStats {
  }
  snapshot(){
   const p=(xs,q)=>xs.length?[...xs].sort((a,b)=>a-b)[Math.ceil(xs.length*q)-1]:null;
-  return {status:this.status,metrics:this.metrics,recent:this.recent,minutes:this.buckets.map(b=>({minute:b.minute,finals:b.finals,dropped_ms:b.dropped_ms,overflow_dropped_ms:b.overflow_dropped_ms,playback_dropped_ms:b.playback_dropped_ms,recoveries:b.recoveries,gpu_peak_mib:b.gpu_peak_mib??null,p50_ms:p(b.latencies,.5),p95_ms:p(b.latencies,.95),stages:Object.fromEntries(Object.entries(b.stages||{}).map(([key,values])=>[key,{count:values.length,p50_ms:p(values,.5),p95_ms:p(values,.95)}])),average_gap_ms:b.gaps.length?b.gaps.reduce((a,c)=>a+c,0)/b.gaps.length:null,capture_gaps:b.capture_gaps,capture_gap_ms:b.capture_gap_ms,
+  return {status:this.status,audio:this.audio,metrics:this.metrics,recent:this.recent,minutes:this.buckets.map(b=>({minute:b.minute,finals:b.finals,dropped_ms:b.dropped_ms,overflow_dropped_ms:b.overflow_dropped_ms,playback_dropped_ms:b.playback_dropped_ms,recoveries:b.recoveries,gpu_peak_mib:b.gpu_peak_mib??null,p50_ms:p(b.latencies,.5),p95_ms:p(b.latencies,.95),stages:Object.fromEntries(Object.entries(b.stages||{}).map(([key,values])=>[key,{count:values.length,p50_ms:p(values,.5),p95_ms:p(values,.95)}])),average_gap_ms:b.gaps.length?b.gaps.reduce((a,c)=>a+c,0)/b.gaps.length:null,capture_gaps:b.capture_gaps,capture_gap_ms:b.capture_gap_ms,
    onset_p50_ms:p(b.stages?.capture_to_caption_ms||[],.5),onset_p95_ms:p(b.stages?.capture_to_caption_ms||[],.95)}))};
  }
 }

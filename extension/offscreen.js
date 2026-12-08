@@ -6,6 +6,7 @@ let lastGpuCheck=0;
 let lastManualReset=-Infinity;
 const emit=e=>{
  stats.accept(e);
+ if(e.type==='audio-level')return Promise.resolve();
  if(e.type==='metrics'&&Date.now()-lastGpuCheck>=15000){
   lastGpuCheck=Date.now();const currentStats=stats;
   fetch('http://localhost:8787/resources',{signal:AbortSignal.timeout(3500)}).then(r=>r.json()).then(data=>{
@@ -24,6 +25,13 @@ chrome.runtime.onMessage.addListener((m,s,reply)=>{
   if(Date.now()-lastManualReset<3000)throw Error('正在接續，請稍候三秒');
   lastManualReset=Date.now();
   halt.resetAudio();await emit({type:'status',clearPartial:true,text:'已略過積壓音訊，從現在重新接續；收音授權保留'});
+ }
+ if(m.type==='navigation-reset'){
+  if(s.url!==chrome.runtime.getURL('background.js'))throw Error('無效的控制來源');
+  if(halt&&m.tabId===tabId){
+   halt.resetAudio();
+   await emit({type:'status',clear:true,text:'正在切換影片，保留收音並等待新音訊'});
+  }
  }
  if(m.type==='playback-paused'){
   if(s.tab?.id!==tabId)throw Error('不是目前收音分頁');

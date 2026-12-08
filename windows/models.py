@@ -31,6 +31,8 @@ from quality_checks import sanitize_prompt,term_source,term_target
 ROOT=Path(__file__).resolve().parents[1]
 CODE_REVISION=hashlib.sha256(b''.join((ROOT/'windows'/name).read_bytes() for name in ('models.py','live_audio.py','quality_checks.py','reliable_batches.py'))).hexdigest()[:16]
 ASR=os.environ.get('MOSA_ASR_MODEL','small')
+# Match START_WINDOWS.bat and the Windows quality/latency benchmark model.
+# MOSA_NMT_MODEL can override this fallback for explicitly selected trials.
 NMT=os.environ.get('MOSA_NMT_MODEL','gemma3:4b')
 NMT_ENGINE=os.environ.get('MOSA_NMT_ENGINE','ollama')
 # MOSA_NMT_WARMUP=0 skips loading the translator at startup, so a 4 GB GPU that only shows

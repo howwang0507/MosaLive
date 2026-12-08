@@ -1,3 +1,4 @@
+import {audioInputStatus} from './audio-status.js';
 const $=id=>document.getElementById(id);
 const request=async(type,extra={})=>{const result=await chrome.runtime.sendMessage({target:'controls',type,tabId:current.id,...extra});if(!result?.ok)throw Error(result?.error||'無法連線至字幕控制');return result;};
 let current,tabs=[],captureTabId=null,refreshing=false;
@@ -9,7 +10,7 @@ $('check-service').onclick=async()=>{
   const version=chrome.runtime.getManifest().version;
   const services=health.models?.services;
   const resources=await fetch('http://localhost:8787/resources',{signal:AbortSignal.timeout(3500)}).then(r=>r.json()).catch(()=>({gpus:null}));
-  $('service-status').textContent=`擴充套件 ${version}；${health.extensionVersion===version?'版本號一致（同版本更新仍須重新載入）':'請重新載入擴充套件或重啟後端'}。後端${health.ready?'可用':'未就緒'}，辨識設定 ${health.models?.device||'未知'}。`+(services?` 辨識模型${services.asr_loaded?'已載入':'未載入'}；翻譯${services.translation?.available?'可連線':'不可用'}：${services.translation?.reason||'未知'}。`:' 後端尚未提供分項健康資訊。')+(health.models?.restart_required?' 程式已更新，請重啟後端。':'')+(resources.gpus?.map(g=>` 整張顯卡 ${g.used_mib}/${g.total_mib} MiB（包含遊戲）。`).join('')||' 無法取得 GPU 用量。')+' 這不是實際推論測試。';
+  $('service-status').textContent=`擴充套件 ${version}；${health.extensionVersion===version?'版本號一致（同版本更新仍須重新載入）':'請重新載入擴充套件或重啟後端'}。後端${health.ready?'可用':'未就緒'}，辨識 ${health.models?.asr||'未知'}（${health.models?.device||'未知'}），翻譯模型 ${health.models?.translation||'未知'}。`+(services?` 辨識模型${services.asr_loaded?'已載入':'未載入'}；翻譯${services.translation?.available?'可連線':'不可用'}：${services.translation?.reason||'未知'}。`:' 後端尚未提供分項健康資訊。')+(health.models?.restart_required?' 程式已更新，請重啟後端。':'')+(resources.gpus?.map(g=>` 整張顯卡 ${g.used_mib}/${g.total_mib} MiB（包含遊戲）。`).join('')||' 無法取得 GPU 用量。')+' 這不是實際推論測試。';
   const last=health.models?.recent_errors?.at(-1);
   if(last)$('service-status').textContent+=` 最近錯誤：${last.stage}／${last.category}（${last.error_type}）。`;
  }catch(e){$('service-status').textContent='無法完成檢查，請重啟本機服務：'+e.message;}
@@ -27,6 +28,11 @@ async function refresh(){
  $('stop').disabled=!state.active;
  $('activity').textContent=state.active?(state.status||'等待音訊'):'';
  if(serviceProblem)$('activity').textContent=serviceProblem;
+ const audio = audioInputStatus(state.active, state.audio);
+ $('audio-level').value = audio.level;
+ $('audio-level').setAttribute('aria-valuetext', audio.label);
+ $('audio-status').textContent = audio.label;
+ $('audio-help').textContent = audio.help;
  const ms=value=>value==null?'—':(value/1000).toFixed(1)+' 秒';
  $('session-stats').textContent=(state.minutes||[]).map(b=>`第 ${b.minute+1} 分鐘：${b.finals} 句\n說完到定稿 中位 ${ms(b.p50_ms)} / P95 ${ms(b.p95_ms)}\n開口到定稿 中位 ${ms(b.onset_p50_ms)} / P95 ${ms(b.onset_p95_ms)}\n略過 ${ms(b.dropped_ms)}（緩衝 ${ms(b.overflow_dropped_ms)}／播放重設 ${ms(b.playback_dropped_ms)}）\n擷取中斷 ${b.capture_gaps??0} 次，共 ${ms(b.capture_gap_ms??0)}\n恢復 ${b.recoveries} 次／字幕平均間隔 ${ms(b.average_gap_ms)}\n整張顯卡抽樣最高 ${b.gpu_peak_mib??'—'} MiB（含其他程式）`).join('\n\n')||'尚無統計';
  const selected=$('recent-caption').value;
@@ -90,6 +96,6 @@ try{
  tabs.sort((a,b)=>Number(b.id===current.id)-Number(a.id===current.id)||Number(!!b.audible)-Number(!!a.audible));
  for(const tab of tabs){const option=document.createElement('option');option.value=tab.id;option.textContent=(tab.audible?'正在播放 · ':'')+(tab.title||new URL(tab.url).hostname);$('source').append(option);}
  selection();await refresh();
- const poll=setInterval(async()=>{if(refreshing||document.hidden)return;refreshing=true;try{await refresh();}catch{$('activity').textContent='收音狀態暫時無法取得';}finally{refreshing=false;}},2000);
+ const poll=setInterval(async()=>{if(refreshing||document.hidden)return;refreshing=true;try{await refresh();}catch{$('activity').textContent='收音狀態暫時無法取得';}finally{refreshing=false;}},1000);
  window.addEventListener('pagehide',()=>clearInterval(poll),{once:true});
 }catch(e){$('error').textContent=e.message;}

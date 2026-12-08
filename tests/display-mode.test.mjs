@@ -114,3 +114,18 @@ test('language lock mode persists',async()=>{
  await nodes.get('.asr').onchange({target:{value:'stream-ko'}});
  assert.equal(getSaved().asrMode,'stream-ko');
 });
+
+
+test('automatic bilingual hold accounts for the longer visible original', async()=>{
+ const source='This is a longer English sentence with many words that should remain readable while the short translation is shown alongside it.';
+ const {nodes,message,advance}=await overlay({holdMs:-1,displayMode:'both'});
+ message({target:'overlay',type:'final',seq:1,original:source,translation:'好。'});
+ advance(2500);
+ assert.equal(nodes.get('.original').textContent,source);
+ advance(5500);
+ assert.equal(nodes.get('.original').textContent,'');
+ const chineseOnly=await overlay({holdMs:-1,displayMode:'zh'});
+ chineseOnly.message({target:'overlay',type:'final',seq:1,original:source,translation:'好。'});
+ chineseOnly.advance(2500);
+ assert.equal(chineseOnly.nodes.get('.translated').textContent,'');
+});

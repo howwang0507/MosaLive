@@ -17,13 +17,15 @@
  .panel{pointer-events:auto;display:flex;gap:10px;flex-wrap:wrap;justify-content:center;font:14px system-ui;padding:10px 0}
  [hidden]{display:none!important}label{display:flex;align-items:center;gap:5px}input[type=range]{width:100px}
  .status,.hint{font:12px system-ui;color:#e0e7f0}.status{margin:6px}.original{font-size:.65em}
- .original,.translated{white-space:pre-line;max-height:25vh;overflow:auto;pointer-events:auto}
+ .original,.translated{white-space:normal;max-height:25vh;overflow:auto;pointer-events:auto}
  .outline .original,.outline .translated{text-shadow:-1px -1px 1px #000,1px -1px 1px #000,-1px 1px 1px #000,1px 1px 1px #000,0 2px 4px #000}
  .through,.through *{pointer-events:none!important}.through .bar,.through .panel,.through .status,.through .hint{display:none!important}
  .box{position:relative;min-height:92px;font-family:"Segoe UI","Microsoft JhengHei",system-ui,sans-serif;line-height:1.5;padding:12px 38px;border-radius:10px}
  .original{color:#d6e2eb;line-height:1.45}.original[data-early]{opacity:.75;font-style:italic}.translated{font-weight:600;line-height:1.5;letter-spacing:.015em}
  .original:not(:empty)+.translated:not(:empty){margin-top:7px}
- .original,.translated{max-height:28vh;scrollbar-width:thin;scrollbar-color:#71818d transparent}
+ .original,.translated{word-break:normal;overflow-wrap:break-word;line-break:strict;text-wrap:pretty;scrollbar-width:thin;scrollbar-color:#71818d transparent}
+ .original{max-height:12vh}.translated{max-height:18vh}
+ .original[hidden]+.translated{max-height:24vh}
  .bar{position:absolute;right:5px;top:6px;gap:4px;margin:0;flex-direction:column;flex-wrap:nowrap}
  .bar button{padding:4px;width:24px;height:24px;min-height:24px;display:inline-flex;align-items:center;justify-content:center;border-radius:5px}
  .bar svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
@@ -36,23 +38,54 @@
  .panel label{line-height:1.5}.panel input[type=text]{max-width:160px}
  .status,.hint{font-size:11px;line-height:1.5;color:#bdcbd5;overflow-wrap:anywhere}
  .status{font-variant-numeric:tabular-nums;margin:5px 0}.hint:empty{display:none}
- .quiet .status[data-caption="true"]{display:none}.quiet .bar{opacity:.55}.quiet:hover .bar,.quiet:focus-within .bar{opacity:1}
+ .quiet .status,.quiet .hint{display:none}.quiet .bar{opacity:.55}.quiet:hover .bar,.quiet:focus-within .bar{opacity:1}
  .box.through{min-height:0;padding:12px 20px}
  @media(max-width:600px){.box{padding:10px 34px}.box.through{padding:10px 12px}.panel{max-height:30vh;justify-content:flex-start}.panel label{flex-wrap:wrap}}
- </style><section class="box" aria-label="MosaLive 字幕">
+  .panel{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;justify-content:flex-start;gap:12px;max-height:65vh;width:min(100%,940px);margin:0 auto 10px;padding:14px;background:rgba(23,32,41,.97)}
+ .panel-heading{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px;text-align:left}
+ .panel-heading strong{font-size:14px;color:#f4f7fa}
+ .panel-heading span,.setting-card p,.check-option small{font-size:11px;line-height:1.45;color:#b9c8d3}
+ .processing-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ .setting-card{min-width:0;padding:9px 10px;border:1px solid #415361;border-radius:7px;background:rgba(255,255,255,.035);text-align:left}
+ .setting-card label{display:flex;flex-direction:column;align-items:stretch;gap:6px;font-weight:600}
+ .setting-card select{width:100%;min-width:0}
+ .setting-card p{margin:6px 0 0}
+ .display-options{border-top:1px solid #415361;padding-top:10px;text-align:left}
+ .display-options summary{cursor:pointer;font-weight:600;padding:2px 0 4px}
+ .display-options summary:focus-visible{outline:3px solid #80cfff;outline-offset:3px;border-radius:3px}
+ .option-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:10px}
+ .option-grid .setting-card{display:flex;align-items:center}
+ .option-grid .setting-card label{flex-direction:row;align-items:center;justify-content:space-between;gap:8px;width:100%}
+ .option-grid input[type=range]{width:min(42%,140px)}
+ .check-option{min-height:48px;padding:7px 9px;border:1px solid #415361;border-radius:7px;background:rgba(255,255,255,.035);align-items:flex-start!important;text-align:left}
+ .check-option span{display:flex;flex-direction:column;gap:2px}
+ .check-option small{display:block}
+ .panel-actions{display:flex;justify-content:flex-end;gap:8px}
+ .panel-actions button{min-height:34px}
+ @media(max-width:700px){.processing-grid{grid-template-columns:1fr}.option-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{max-height:65vh}}
+ @media(max-width:420px){.option-grid{grid-template-columns:1fr}.panel{padding:10px}.panel-actions{justify-content:stretch}.panel-actions button{flex:1}}</style><section class="box" aria-label="MosaLive 字幕">
  <div class="bar"><button class="drag" aria-label="移動字幕" title="拖曳移動字幕；方向鍵微調"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg></button><button class="toggle" aria-label="字幕設定" title="字幕設定" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 3-.5 3-2 1.2L3.7 6.2l-2 3.5L4 11.6v2.3l-2.3 1.9 2 3.5 2.8-1 2 1.2.5 2.5h4l.5-2.5 2-1 2.8.8 2-3.5-2.3-1.9v-2.3l2.3-1.9-2-3.5-2.8 1-2-1.2L13 3Z"/><circle cx="11" cy="12.5" r="3"/></svg></button><button class="quiet-toggle" aria-label="專心閱讀" aria-pressed="false" title="隱藏狀態資訊"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="m3 3 18 18"/></svg></button></div>
  <div class="panel" hidden>
- <label>字級 <input class="size" type="range" min="16" max="36" aria-label="字幕字級"><output class="sizeValue"></output></label>
- <label>背景 <input class="opacity" type="range" min="0" max="100" aria-label="背景不透明度"><output class="opacityValue"></output></label>
- <label>顯示 <select class="language"><option value="both">雙字幕（原文＋繁中）</option><option value="zh">僅繁中</option><option value="original">僅原文（英文／日文／韓文等）</option></select></label>
- <label>翻譯 <select class="quality"><option value="review">二次校對（較慢）</option><option value="fast">即時翻譯（含前文用語）</option></select></label>
- <label>辨識 <select class="asr"><option value="auto">自動多語（建議）</option><option value="stream-en">鎖定英文</option><option value="stream-ja">鎖定日文</option><option value="stream-ko">鎖定韓文</option></select></label>
- <button class="reset">重設位置</button>
- <label><input class="outline-option" type="checkbox">文字描邊（可搭配透明背景）</label>
- <label><input class="final-option" type="checkbox">只顯示定稿（減少文字跳動）</label>
- <label><input class="stable-option" type="checkbox">提前顯示穩定譯文（較早出現，定稿可能修訂）</label><label><input class="stable-original-option" type="checkbox">定稿前先顯示原文（需開啟「只顯示定稿」；中文仍等定稿）</label>
- <label><input class="through-option" type="checkbox">點擊穿透（在收音面板解除）</label>
- <label>字幕停留 <select class="hold"><option value="-1">依字數自動（2.5–8 秒）</option><option value="2000">2 秒</option><option value="3000">3 秒</option><option value="5000">5 秒（建議）</option><option value="8000">8 秒</option><option value="0">直到下一句／手動清除</option></select></label><button class="clear-caption">清除字幕</button>
+ <div class="panel-heading"><strong>處理速度</strong><span>字級、背景和停留時間只改顯示，不會加快辨識。</span></div>
+ <div class="processing-grid">
+  <div class="setting-card"><label>字幕內容<select class="language"><option value="both">雙字幕（原文＋繁中）</option><option value="zh">僅繁中</option><option value="original">僅原文（略過翻譯）</option></select></label><p>需要最快顯示時，選「僅原文」。</p></div>
+  <div class="setting-card"><label>翻譯方式<select class="quality"><option value="fast">即時翻譯（較快）</option><option value="review">二次校對（較慢，可能修正文句）</option></select></label><p>即時翻譯適合直播；二次校對會多一輪處理。</p></div>
+  <div class="setting-card"><label>辨識語言<select class="asr"><option value="auto">自動辨識（多語內容）</option><option value="stream-en">鎖定英文</option><option value="stream-ja">鎖定日文</option><option value="stream-ko">鎖定韓文</option></select></label><p>來源語言確定時鎖定可略過語言判斷；混合語言請用自動。</p></div>
+ </div>
+ <details class="display-options">
+  <summary>字幕外觀與顯示偏好</summary>
+  <div class="option-grid">
+   <div class="setting-card"><label>字級 <input class="size" type="range" min="16" max="36" aria-label="字幕字級"><output class="sizeValue"></output></label></div>
+   <div class="setting-card"><label>背景濃度 <input class="opacity" type="range" min="0" max="100" aria-label="字幕背景不透明度"><output class="opacityValue"></output></label></div>
+   <label class="check-option"><input class="outline-option" type="checkbox"><span>文字描邊<small>透明背景時更清楚</small></span></label>
+   <label class="check-option"><input class="final-option" type="checkbox"><span>只顯示定稿<small>減少暫定字幕跳動</small></span></label>
+   <label class="check-option"><input class="stable-option" type="checkbox"><span>提前顯示穩定譯文<small>較早出現，定稿仍可能修訂</small></span></label><label class="check-option"><input class="stable-original-option" type="checkbox"><span>定稿前先顯示原文<small>需開啟「只顯示定稿」；中文仍等定稿</small></span></label>
+   <label class="check-option"><input class="status-option" type="checkbox"><span>顯示狀態提示<small>處理進度、模式切換與狀態訊息；關閉後只保留字幕</small></span></label>
+   <label class="check-option"><input class="through-option" type="checkbox"><span>點擊穿透<small>在收音面板解除</small></span></label>
+   <div class="setting-card"><label>字幕停留 <select class="hold"><option value="-1">依字數自動（2.5–8 秒）</option><option value="2000">2 秒</option><option value="3000">3 秒</option><option value="5000">5 秒（建議）</option><option value="8000">8 秒</option><option value="0">直到下一句／手動清除</option></select></label></div>
+  </div>
+ </details>
+ <div class="panel-actions"><button class="reset">重設字幕位置</button><button class="clear-caption">清除字幕</button></div>
  </div><div class="hint" role="status"></div><div class="status"></div><div class="original"></div><div class="translated" aria-live="polite"></div></section>`;
  const $=s=>shadow.querySelector(s),box=$('.box'),original=$('.original'),translated=$('.translated'),status=$('.status'),hint=$('.hint');
  const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
@@ -78,6 +111,7 @@
   host.style.top=clamp(b.top+settings.y*b.height-r.height/2,b.top,bottom)+'px';
  }
  function paint(){
+  $('.status-option').checked=!quietReading;
   $('.quiet-toggle').setAttribute('aria-pressed',String(quietReading));$('.quiet-toggle').title=quietReading?'顯示狀態資訊':'隱藏狀態資訊';
   box.style.fontSize=settings.size+'px';box.style.background='rgba(0,0,0,'+settings.opacity/100+')';
   box.className='box'+(settings.outline?' outline':'')+(settings.clickThrough?' through':'')+(quietReading?' quiet':'');
@@ -85,7 +119,8 @@
   $('.final-option').checked=settings.finalOnly;$('.stable-option').checked=settings.stablePreview;$('.stable-original-option').checked=settings.stableOriginal;
   original.hidden=settings.displayMode==='zh';
   translated.hidden=settings.displayMode==='original';
-  original.style.fontSize=settings.displayMode==='original'?'1em':'.78em';
+  original.style.fontSize=settings.displayMode==='original'?'1em':Math.max(14,settings.size*.78)+'px';
+  original.style.maxHeight=settings.displayMode==='original'?'24vh':'12vh';
   $('.size').value=settings.size;$('.sizeValue').textContent=settings.size+'px';
   $('.opacity').value=settings.opacity;$('.opacityValue').textContent=settings.opacity+'%';
   $('.language').value=settings.displayMode;$('.quality').value=settings.review?'review':'fast';
@@ -146,6 +181,7 @@
  $('.outline-option').onchange=e=>{settings.outline=e.target.checked;paint();save();};
  $('.final-option').onchange=e=>{settings.finalOnly=e.target.checked;clear();paint();save();};
  $('.stable-option').onchange=e=>{settings.stablePreview=e.target.checked;clear();paint();save();};$('.stable-original-option').onchange=e=>{settings.stableOriginal=e.target.checked;clear();paint();save();};
+ $('.status-option').onchange=e=>{quietReading=!e.target.checked;settings.quietReading=quietReading;paint();save();};
  $('.through-option').onchange=e=>{settings.clickThrough=e.target.checked;paint();save();};
  let drag=null;const handle=$('.drag');
  handle.onpointerdown=e=>{if(e.button!==0)return;const r=host.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX,y:e.clientY,cx:r.left+r.width/2,cy:r.top+r.height/2};handle.setPointerCapture(e.pointerId);e.preventDefault();};
@@ -157,9 +193,13 @@
  function clear(){finalVisible=false;clearTimeout(earlyTimer);earlyTimer=null;clearTimeout(expiry);clearTimeout(partialTimer);partialTimer=null;pendingPartial=null;original.removeAttribute('data-early');original.textContent='';translated.textContent='';}
  function expire(){
   clearTimeout(expiry);
-  const text=settings.displayMode==='original'?original.textContent:translated.textContent||original.textContent;
-  const length=Array.from(text).length;
-  const duration=settings.holdMs===-1?Math.min(8000,Math.max(2500,1500+length*120)):settings.holdMs;
+  const visibleTexts = [original, translated].filter(node => !node.hidden).map(node => node.textContent);
+  const readingTime = text => {
+   const cjkCount = (text.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/gu) || []).length;
+   const wordCount = (text.replace(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/gu, ' ').match(/[\p{L}\p{N}]+/gu) || []).length;
+   return 1500 + cjkCount * 120 + wordCount * 320;
+  };
+  const duration = settings.holdMs === -1 ? Math.min(8000, Math.max(2500, ...visibleTexts.map(readingTime))) : settings.holdMs;
   if(duration)expiry=setTimeout(clear,duration);
  }
  $('.hold').onchange=e=>{const value=Number(e.target.value);if(![-1,0,2000,3000,5000,8000].includes(value))return;settings.holdMs=value;save();expire();};

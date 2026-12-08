@@ -39,7 +39,7 @@ flowchart LR
  C --> D[本機 Node 橋接]
  D --> E[Python 人聲偵測與斷句]
  E --> F[Faster-Whisper 自動多語或英日韓鎖定]
- F --> G[Ollama Qwen 繁中翻譯]
+ F --> G[Ollama Gemma 3 4B 繁中翻譯]
  G --> H[字幕排序與顯示]
  H --> A
  E -. 待介接 .-> I[公司臺語／客語／族語模型]

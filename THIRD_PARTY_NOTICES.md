@@ -7,13 +7,8 @@
 * Silero VAD（MIT）：https://github.com/snakers4/silero-vad
   新流程持續保存每個收音工作階段的神經網路狀態，以人聲機率決定斷句。
 * sherpa-onnx 1.13.7（Apache-2.0）：https://github.com/k2-fsa/sherpa-onnx
-  直接使用 SpeakerEmbeddingExtractor CPU API；使用方式參考官方
-  python-api-examples/speaker-identification.py，沒有複製該示範檔。
-* WeSpeaker（Apache-2.0 程式庫）：https://github.com/wenet-e2e/wespeaker
-  模型由 sherpa-onnx 官方 speaker-recongition-models release 提供。
-  檔名 wespeaker_en_voxceleb_resnet34.onnx；SHA256：
-  5ef208a9da1453335308a6b6f4e6dfbd7e183a38b604de0a57664f45d257fe94。
-  模型上游來源與資料說明以該 release 及 WeSpeaker 模型文件為準。
+  僅保留既有實驗程式碼相容性；正式直播主流程使用 Faster-Whisper，
+  不載入已移除的說話者模型與多語 Zipformer 模型。
 * WhisperStreaming（MIT）：https://github.com/ufal/whisper_streaming
   參考兩次假設共同前綴（LocalAgreement）的公開方法；本次為配合
   現有 Chrome 與 faster-whisper 流程自行實作，未複製上游程式碼。
@@ -25,11 +20,8 @@
 
 * sherpa-onnx 的 OnlineRecognizer / OnlineStream：直接使用已安裝套件的
   串流 Transducer API，依套件 Apache-2.0 授權保留聲明。
-* 英文／日文模型：PengChengStarling 八語 Zipformer，2025-02-10 ONNX 轉換。
-  [上游專案](https://github.com/PCL-Voice/PengChengStarling)、
-  [官方轉換模型卡](https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-ar_en_id_ja_ru_th_vi_zh-2025-02-10)。
 * 韓文模型：sherpa-onnx-streaming-zipformer-korean-2024-06-16。
-  兩組模型均由 [sherpa-onnx 官方 asr-models release](https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models)
+  模型由 [sherpa-onnx 官方 asr-models release](https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models)
   下載；實際 URL 與 SHA256 記錄於 `.models/streaming/sources.json`。
   下載包未提供可據以確認的獨立權重授權聲明，不能將推論程式的 Apache-2.0
   直接套用到模型權重。本次在本機評估，程式內提供下載器，不重新打包散布權重。

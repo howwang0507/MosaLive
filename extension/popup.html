@@ -4,6 +4,11 @@
 <main><header><small>MOSALIVE</small><h1>專心看，輕鬆聽懂。</h1></header>
 <p id="state" role="status">正在確認收音狀態…</p>
 <p id="activity" role="status"></p>
+<section class="audio-panel" aria-label="分頁收音狀況">
+ <div class="audio-heading"><span id="audio-status" role="status">尚未開始收音</span><span class="audio-caption">輸入音量</span></div>
+ <meter id="audio-level" min="0" max="1" value="0" aria-label="分頁音訊音量"></meter>
+ <p id="audio-help">播放影音後，按「翻譯此分頁」。</p>
+</section>
 <section class="source-panel" aria-label="收音來源"><label for="source">選擇影音分頁</label><select id="source"></select>
 <p id="hint">收取所選分頁的聲音。</p>
 <div class="actions"><button id="start" disabled>翻譯此分頁</button><button id="stop" disabled>停止收音</button></div>
