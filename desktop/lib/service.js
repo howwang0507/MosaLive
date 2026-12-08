@@ -9,6 +9,15 @@ const { lineSplitter, run } = require('./run');
 const { fetchJson } = require('./checks');
 
 const HEALTH = 'http://127.0.0.1:8787/health';
+const OLLAMA_GENERATE = 'http://127.0.0.1:11434/api/generate';
+const DEFAULT_TRANSLATOR = 'gemma3:4b';
+
+// Ollama unloads a model at once when asked with keep_alive 0 (no prompt needed).
+async function postJson(url, body, timeoutMs) {
+  const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(timeoutMs) });
+  if (!response.ok) throw new Error('HTTP ' + response.status);
+  return response.json();
+}
 const MAX_LOG_LINES = 400;
 const MAX_LOG_BYTES = 2 * 1024 * 1024;
 
@@ -26,9 +35,10 @@ function describe(health, { running, starting, lastError }) {
 }
 
 class ServiceManager extends EventEmitter {
-  constructor({ root, logDir, platform = process.platform, getJson = fetchJson, spawnImpl = spawn, runImpl = run }) {
+  constructor({ root, logDir, platform = process.platform, getJson = fetchJson, spawnImpl = spawn, runImpl = run, postImpl = postJson }) {
     super();
-    Object.assign(this, { root, logDir, platform, getJson, spawnImpl, runImpl });
+    Object.assign(this, { root, logDir, platform, getJson, spawnImpl, runImpl, postImpl });
+    this.translationModel = process.env.MOSA_NMT_MODEL || DEFAULT_TRANSLATOR;
     this.child = null; this.starting = false; this.lastError = null; this.health = null;
     this.lines = []; this.status = describe(null, {}); this.timer = null; this.stopping = false;
   }
@@ -70,6 +80,7 @@ class ServiceManager extends EventEmitter {
     if (this.child) return now;
     if (!python) throw new Error('找不到 Python 環境，請先完成環境設定');
     this.lastError = null; this.starting = true; this.stopping = false;
+    this.translationModel = env.MOSA_NMT_MODEL || DEFAULT_TRANSLATOR;
     this.log('啟動字幕服務：' + python + ' windows/launch.py');
     const child = this.spawnImpl(python, ['-u', path.join('windows', 'launch.py')], { cwd: this.root, env, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
     this.child = child;
@@ -111,7 +122,31 @@ class ServiceManager extends EventEmitter {
     }
     await new Promise(resolve => { if (!this.child) return resolve(); const t = setTimeout(resolve, 8000); child.once('exit', () => { clearTimeout(t); resolve(); }); });
     this.child = null; this.starting = false;
+    // Ollama would otherwise keep the translator in GPU memory until its keep_alive ends.
+    await this.unloadTranslator();
     return this.poll();
+  }
+
+  // True when the translator is out of GPU memory (or Ollama is not running, so nothing is loaded).
+  async unloadTranslator() {
+    try {
+      await this.postImpl(OLLAMA_GENERATE, { model: this.translationModel, keep_alive: 0 }, 5000);
+      this.log('已從顯示卡卸載翻譯模型 ' + this.translationModel);
+      return true;
+    } catch (error) {
+      const notRunning = /fetch failed|ECONNREFUSED|abort|timeout/i.test(String(error?.cause?.code || error?.message || error));
+      if (!notRunning) this.log('卸載翻譯模型失敗：' + error.message);
+      return notRunning;
+    }
+  }
+
+  // "Release GPU memory now": stop the service this app started, then unload the translator.
+  // A service started elsewhere (START_WINDOWS.bat) keeps running; only the translator is unloaded.
+  async releaseGpu() {
+    const owned = Boolean(this.child);
+    if (owned) await this.stop(); else await this.unloadTranslator();
+    const status = await this.poll();
+    return { stoppedService: owned, external: !owned && ['ready', 'loading'].includes(status.phase), status };
   }
 
   async resources() {

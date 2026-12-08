@@ -2,6 +2,8 @@ import http from 'node:http';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {readFile,writeFile,rename} from 'node:fs/promises';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import {performance} from 'node:perf_hooks';
@@ -12,6 +14,18 @@ const port=Number(process.env.PORT||8787);
 const asr=process.env.ASR_URL, nmt=process.env.TRANSLATION_URL;
 let busy=false;
 let glossarySaving=false;
+// Chrome derives an extension's ID from the public key in its manifest ("key"), so the
+// unpacked MosaLive extension always has the same ID. Only that ID (plus any listed in
+// MOSA_EXTENSION_IDS, e.g. a Chrome Web Store build) may call this service.
+export function extensionIdFromKey(key){
+ return createHash('sha256').update(Buffer.from(key,'base64')).digest('hex').slice(0,32).replace(/./g,c=>String.fromCharCode(97+parseInt(c,16)));
+}
+export function allowedExtensionIds(manifest,env=process.env){
+ const ids=new Set(String(env.MOSA_EXTENSION_IDS||'').split(',').map(s=>s.trim()).filter(s=>/^[a-p]{32}$/.test(s)));
+ if(typeof manifest?.key==='string'&&manifest.key)ids.add(extensionIdFromKey(manifest.key));
+ return ids;
+}
+const extensionIds=allowedExtensionIds(JSON.parse(readFileSync(path.join(root,'extension/manifest.json'),'utf8')));
 async function upstream(url, init) {
  const r=await fetch(url,{...init,signal:init.signal?AbortSignal.any([init.signal,AbortSignal.timeout(45000)]):AbortSignal.timeout(45000)});
  if(!r.ok) throw new Error('模型服務回應 '+r.status);
@@ -31,7 +45,7 @@ export async function infer(wav,onPartial=null,signal=null,options={}) {
  if(options.sourceOnly)return {original:a.text,translation:'',source_only:true,asr_ms,translation_ms:0,mode:'real'};
  const t=performance.now();
  if(onPartial&&process.env.LOCAL_MODELS==='1'){
-  const terms=validateGlossary(JSON.parse(await readFile(path.join(root,'glossary.json'),'utf8'))).filter(t=>a.text.includes(t.ja));
+  const terms=validateGlossary(JSON.parse(await readFile(path.join(root,'glossary.json'),'utf8'))).filter(t=>a.text.includes(t.source));
   const response=await fetch('http://127.0.0.1:8790/translate-stream',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:a.text,context:options.context||[],terms,review:Boolean(options.quality)}),signal:signal?AbortSignal.any([signal,AbortSignal.timeout(45000)]):AbortSignal.timeout(45000)});
   if(!response.ok)throw Error('翻譯服務回應 '+response.status);
   let translation='',first=null,complete=false,qualityMeta={};
@@ -60,7 +74,8 @@ export function validWav(b) {
 }
 export const server=http.createServer(async(req,res)=>{
  const origin=req.headers.origin||'';
- const allowed=!origin||origin==='http://localhost:'+port||origin==='http://127.0.0.1:'+port||/^chrome-extension:\/\/[a-p]{32}$/.test(origin);
+ const extension=/^chrome-extension:\/\/([a-p]{32})$/.exec(origin);
+ const allowed=!origin||origin==='http://localhost:'+port||origin==='http://127.0.0.1:'+port||Boolean(extension&&extensionIds.has(extension[1]));
  const send=(status,data)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(data));};
  if(!allowed) return send(403,{error:'Origin not allowed'});
  if(origin) {res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Vary','Origin');}

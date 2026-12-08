@@ -69,7 +69,7 @@ async function glossaryRequest(init){
  const data=await response.json();if(!response.ok)throw Error(data.error||'術語服務失敗');return data;
 }
 $('load-terms').onclick=async()=>{
- try{const data=await glossaryRequest();$('terms').value=data.terms.map(t=>t.ja+' = '+t.zh).join('\n');$('terms').disabled=false;$('save-terms').disabled=false;$('terms-status').textContent='已讀取；修改後請儲存。';}
+ try{const data=await glossaryRequest();$('terms').value=data.terms.map(t=>t.source+' = '+t.target).join('\n');$('terms').disabled=false;$('save-terms').disabled=false;$('terms-status').textContent='已讀取；修改後請儲存。';}
  catch(e){$('terms-status').textContent='請確認本機服務已更新並啟動：'+e.message;}
 };
 $('save-terms').onclick=async()=>{
@@ -77,7 +77,7 @@ $('save-terms').onclick=async()=>{
  try{
   const terms=$('terms').value.split(/\r?\n/).filter(s=>s.trim()).map(line=>{
    const i=line.indexOf('=');if(i<1)throw Error('每行請使用：原詞 = 譯詞');
-   const ja=line.slice(0,i).trim(),zh=line.slice(i+1).trim();if(!ja||!zh||ja.length>60||zh.length>60)throw Error('原詞與譯詞需為 1–60 字');return {ja,zh};
+   const source=line.slice(0,i).trim(),target=line.slice(i+1).trim();if(!source||!target||source.length>60||target.length>60)throw Error('原詞與譯詞需為 1–60 字');return {source,target};
   });
   if(terms.length>100)throw Error('最多 100 組術語');
   await glossaryRequest({method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(terms)});

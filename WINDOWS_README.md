@@ -1,6 +1,6 @@
-# MosaSub Live Windows 安裝與測試指南
+# MosaLive 原始碼版：Windows 安裝與測試指南
 
-本文件適用於 MosaSub Live 0.3.6。專案是原始碼形式的本機原型，不是免安裝 EXE。
+本文件說明原始碼版的安裝與執行，版本與變更見 [CHANGELOG.md](CHANGELOG.md)。一般使用者請改用 Windows 安裝檔，說明見 [docs/DESKTOP_APP.md](docs/DESKTOP_APP.md)。
 
 ## 1. 建議環境
 

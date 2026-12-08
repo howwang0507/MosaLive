@@ -149,6 +149,8 @@ function updateTray() {
     { label: capturing ? '停止整台電腦字幕' : '開始整台電腦字幕（進階）', enabled: capturing || service.status.phase === 'ready', click: () => sendAll('command', 'toggle-capture') },
     { label: '鎖定字幕框（點擊穿透）', type: 'checkbox', checked: s.locked, visible: capturing, click: item => setSettings({ locked: item.checked }) },
     { type: 'separator' },
+    { label: '立即釋放顯示卡記憶體', click: () => service.releaseGpu().then(r => { if (r.external && Notification.isSupported()) new Notification({ title: 'MosaLive', body: '翻譯模型已卸載；語音辨識服務是由其他視窗啟動的，請關閉那個視窗。', icon: ICON }).show(); }) },
+    { type: 'separator' },
     { label: '結束 MosaLive', click: () => { quitting = true; app.quit(); } },
   ]));
 }
@@ -160,6 +162,7 @@ function registerIpc() {
   ipcMain.handle('checks:run', () => refreshChecks());
   ipcMain.handle('service:start', async () => { try { return await startService(); } catch (e) { service.lastError = e.message; return service.poll(); } });
   ipcMain.handle('service:stop', () => service.stop());
+  ipcMain.handle('gpu:release', () => service.releaseGpu());
   ipcMain.handle('service:resources', () => service.resources());
   ipcMain.handle('setup:run', async (_e, ids) => {
     if (setupBusy) throw new Error('安裝進行中，請等它完成');

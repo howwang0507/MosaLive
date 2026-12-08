@@ -14,6 +14,7 @@ contextBridge.exposeInMainWorld('mosa', {
   runChecks: () => ipcRenderer.invoke('checks:run'),
   startService: () => ipcRenderer.invoke('service:start'),
   stopService: () => ipcRenderer.invoke('service:stop'),
+  releaseGpu: () => ipcRenderer.invoke('gpu:release'),
   resources: () => ipcRenderer.invoke('service:resources'),
   runSetup: ids => ipcRenderer.invoke('setup:run', ids),
   resetOverlay: () => ipcRenderer.invoke('overlay:reset'),

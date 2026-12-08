@@ -1,4 +1,6 @@
-# MosaSub Live 0.3.6 架構與功能
+# MosaLive 架構與功能
+
+版本與變更見 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 產品範圍
 

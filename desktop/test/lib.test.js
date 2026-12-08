@@ -199,3 +199,27 @@ test('app, extension and changelog versions match', () => {
   const { sectionFor } = require('../scripts/release.js');
   assert.ok(sectionFor(fs.readFileSync(changelog, 'utf8'), version), 'CHANGELOG.md needs a ' + version + ' section');
 });
+
+test('stopping the service also unloads the translator from the GPU', async () => {
+  const { EventEmitter } = require('node:events');
+  const posts = [];
+  const child = Object.assign(new EventEmitter(), { pid: 7, kill: () => setImmediate(() => child.emit('exit', 0)) });
+  const s = new ServiceManager({ root: tmp(), logDir: tmp(), platform: 'linux', getJson: async () => { throw new Error('down'); },
+    postImpl: async (url, body) => { posts.push([url, body]); return {}; } });
+  s.child = child; s.translationModel = 'gemma3:4b';
+  await s.stop();
+  assert.deepEqual(posts, [['http://127.0.0.1:11434/api/generate', { model: 'gemma3:4b', keep_alive: 0 }]]);
+});
+
+test('release GPU: a service started elsewhere keeps running, only the translator is unloaded', async () => {
+  let posted = 0;
+  const s = new ServiceManager({ root: tmp(), logDir: tmp(), getJson: async () => ({ app: 'mosasub-live-local', ready: true, models: {} }),
+    postImpl: async () => { posted++; return {}; } });
+  const r = await s.releaseGpu();
+  assert.equal(posted, 1); assert.equal(r.stoppedService, false); assert.equal(r.external, true);
+});
+
+test('unloading when Ollama is not running counts as released', async () => {
+  const s = new ServiceManager({ root: tmp(), logDir: tmp(), postImpl: async () => { throw Object.assign(new TypeError('fetch failed'), { cause: { code: 'ECONNREFUSED' } }); } });
+  assert.equal(await s.unloadTranslator(), true);
+});

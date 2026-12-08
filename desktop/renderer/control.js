@@ -180,6 +180,16 @@ $('setupAll').onclick = () => runSetup(null);
 $('svcStart').onclick = async () => { status = await mosa.startService(); render(); };
 $('svcStop').onclick = async () => { if (halt) stop(); status = await mosa.stopService(); render(); };
 $('openLogs').onclick = () => mosa.openLogs();
+$('releaseGpu').onclick = async () => {
+  if (halt) stop();
+  $('releaseGpu').disabled = true; $('gpuNote').textContent = '釋放中…';
+  try {
+    const r = await mosa.releaseGpu(); status = r.status; render();
+    $('gpuNote').textContent = r.external ? '已卸載翻譯模型。語音辨識服務是由其他視窗啟動的，請關閉那個黑色視窗才會完全釋放。'
+      : r.stoppedService ? '已停止字幕服務並卸載翻譯模型，可以放心玩遊戲了。' : '已卸載翻譯模型。';
+  } catch (error) { $('gpuNote').textContent = '釋放失敗：' + error.message; }
+  finally { $('releaseGpu').disabled = false; }
+};
 $('copyUrl').onclick = async () => { await mosa.copyExtensionsUrl(); $('copyUrl').textContent = '已複製'; setTimeout(() => { $('copyUrl').textContent = '複製網址'; }, 2000); };
 $('openExt').onclick = () => mosa.openExtensionFolder();
 async function renderExtension() {

@@ -203,6 +203,14 @@ def output_anomaly_repair_enabled():
     """Off by default; set MOSA_OUTPUT_ANOMALY_REPAIR=1 for an explicit trial."""
     return os.environ.get('MOSA_OUTPUT_ANOMALY_REPAIR','0')=='1'
 
+def term_source(term):
+    """Glossary source text: 'source' (0.4.2+) or the older 'ja' field."""
+    return term.get('source',term.get('ja')) or ''
+
+def term_target(term):
+    """Glossary translation: 'target' (0.4.2+) or the older 'zh' field."""
+    return term.get('target',term.get('zh')) or ''
+
 def quality_flags(source,translation,language=None,terms=(),anomalies=None):
     flags=[]
     if untranslated_english(source,translation,terms):flags.append('untranslated_english')
@@ -213,7 +221,7 @@ def quality_flags(source,translation,language=None,terms=(),anomalies=None):
     patterns_to_use=[patterns[language]] if language in patterns else list(patterns.values())
     if any(re.search(p,source,re.I) for p in patterns_to_use) and not re.search(r'不|沒|未|無|別|勿|禁止',translation):
         flags.append('possible_missing_negation')
-    if any(t['zh'] not in translation for t in terms if t['ja'] and t['ja'].casefold() in source.casefold()):
+    if any(term_target(t) not in translation for t in terms if term_source(t) and term_source(t).casefold() in source.casefold()):
         flags.append('missing_glossary_term')
     if output_anomaly_repair_enabled() if anomalies is None else anomalies:
         flags.extend(f for f in output_anomalies(source,translation) if f in REPAIR_ANOMALIES)

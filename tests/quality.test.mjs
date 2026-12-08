@@ -8,7 +8,13 @@ test('context accepts only two bounded Japanese-source strings',()=>{
  assert.throws(()=>decodeContext('x'.repeat(8001)));
 });
 test('glossary rejects malformed entries and excessive sizes',()=>{
- assert.deepEqual(validateGlossary([{ja:'配信',zh:'直播'}]),[{ja:'配信',zh:'直播'}]);
+ assert.deepEqual(validateGlossary([{source:'配信',target:'直播'}]),[{source:'配信',target:'直播'}]);
+ assert.throws(()=>validateGlossary([{source:'',target:'直播'}]));
+ assert.throws(()=>validateGlossary([{source:'配信',target:{}}]));
+ assert.throws(()=>validateGlossary(['配信']));
+ assert.throws(()=>validateGlossary(Array.from({length:101},()=>({source:'a',target:'b'}))));
+});
+test('glossary still reads the pre-0.4.2 ja/zh format and converts it',()=>{
+ assert.deepEqual(validateGlossary([{ja:'配信',zh:'直播'},{source:'ultimate',target:'大絕'}]),[{source:'配信',target:'直播'},{source:'ultimate',target:'大絕'}]);
  assert.throws(()=>validateGlossary([{ja:'',zh:'直播'}]));
- assert.throws(()=>validateGlossary([{ja:'配信',zh:{}}]));
 });

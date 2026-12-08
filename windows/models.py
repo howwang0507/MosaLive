@@ -26,7 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from live_audio import LiveSession,Agreement,env_ms,MAX_SEGMENT_FRAMES,PAUSE_FRAMES,BREATH_CUT,SOFT_CUT_MS,SOFT_PAUSE_FRAMES
 from quality_checks import quality_flags,TranslationCache,preview_has_progress,assess_segment,static_prompt,livestream_translation_hint
 from reliable_batches import BatchCache
-from quality_checks import sanitize_prompt
+from quality_checks import sanitize_prompt,term_source,term_target
 
 ROOT=Path(__file__).resolve().parents[1]
 CODE_REVISION=hashlib.sha256(b''.join((ROOT/'windows'/name).read_bytes() for name in ('models.py','live_audio.py','quality_checks.py','reliable_batches.py'))).hexdigest()[:16]
@@ -177,9 +177,14 @@ async def local_only(req,call_next):
         return JSONResponse({'error':'Loopback bridge only'},status_code=403)
     return await call_next(req)
 
+def app_version():
+    """One version for the whole product: the Chrome extension manifest (also read by server.mjs)."""
+    try:return json.loads((ROOT/'extension'/'manifest.json').read_text(encoding='utf-8'))['version']
+    except (OSError,ValueError,KeyError):return 'unknown'
+
 @app.get('/health')
 async def health():
-    version='0.3.6'
+    version=app_version()
     translation=await translation_health()
     if NMT_ENGINE=='ollama' and ready and time.time()-(placement['checked_at'] or 0)>30:
         async with httpx.AsyncClient() as client:await check_placement(client)
@@ -217,7 +222,7 @@ def translation_messages(text,context,terms,draft=None):
         messages[0]['content']+=' Japanese: distinguish requests, prohibitions, uncertainty and sentence-final negation. Do not invent a subject omitted by the speaker.'
     messages[0]['content']+=' Apply glossary terms case-insensitively. In game scoring, points means 分. Preserve waiting conditions: a request to wait until someone arrives is not a guarantee of when they will arrive. Translate ordinary source-language words completely, including words embedded in a Chinese draft.'
     if context or terms or draft is not None:
-        reference={'previous_text':context,'terms':[{'source':t['ja'],'target':t['zh']} for t in terms]}
+        reference={'previous_text':context,'terms':[{'source':term_source(t),'target':term_target(t)} for t in terms]}
         if draft is not None:
             reference['draft']=draft
             messages[0]['content']+=' Correct the reference draft against the final source text. Translate any remaining ordinary English into natural Traditional Chinese while preserving names and glossary targets. Output only the corrected Traditional Chinese translation.'
@@ -301,8 +306,8 @@ def validate(body):
     if not isinstance(text,str) or not text.strip() or len(text)>2000:raise HTTPException(400,'Invalid text')
     if not isinstance(review,bool):raise HTTPException(400,'Invalid review')
     if not isinstance(context,list) or len(context)>2 or any(not isinstance(s,str) or len(s)>300 for s in context):raise HTTPException(400,'Invalid context')
-    if not isinstance(terms,list) or len(terms)>100 or any(not isinstance(t,dict) or any(not isinstance(t.get(k),str) or len(t[k])>60 for k in ('ja','zh')) for t in terms):raise HTTPException(400,'Invalid terms')
-    return text,context,[t for t in terms if t['ja'] and t['ja'].casefold() in text.casefold()],review
+    if not isinstance(terms,list) or len(terms)>100 or any(not isinstance(t,dict) or any(not isinstance(v,str) or len(v)>60 for v in (t.get('source',t.get('ja')),t.get('target',t.get('zh')))) for t in terms):raise HTTPException(400,'Invalid terms')
+    return text,context,[t for t in terms if term_source(t) and term_source(t).casefold() in text.casefold()],review
 
 @app.post('/v1/chat/completions')
 async def chat(req:Request):
@@ -341,10 +346,11 @@ async def translate(req:Request):
 
 def apply_terms(translation,source,terms):
     for term in terms:
-        if term['ja'] and term['ja'].casefold() in source.casefold():
-            pattern=re.escape(term['ja'])
-            if term['ja'].isascii():pattern=r'(?<![A-Za-z0-9_])'+pattern+r'(?![A-Za-z0-9_])'
-            translation=re.sub(pattern,lambda match:term['zh'],translation,flags=re.IGNORECASE)
+        source_term,target_term=term_source(term),term_target(term)
+        if source_term and source_term.casefold() in source.casefold():
+            pattern=re.escape(source_term)
+            if source_term.isascii():pattern=r'(?<![A-Za-z0-9_])'+pattern+r'(?![A-Za-z0-9_])'
+            translation=re.sub(pattern,lambda match:target_term,translation,flags=re.IGNORECASE)
     return translation
 
 def needs_repair(translation,source):
@@ -577,7 +583,7 @@ async def live_frame(req:Request):
                                         draft=translated if phase=='review' else None
                                         translated=''
                                         async for token in tokens(target,state.history,
-                                                                  [t for t in terms if t['ja'].casefold() in target.casefold()],draft):
+                                                                  [t for t in terms if term_source(t).casefold() in target.casefold()],draft):
                                             translated+=token
                                             if len(translated.strip())>=4:
                                                 yield json.dumps(dict(meta,type='partial',phase=phase,
@@ -586,12 +592,12 @@ async def live_frame(req:Request):
                                     translated=convert.convert(translated.strip())
                                     translated=apply_terms(translated,target,terms)
                                     state.translation_source=target;state.cached_translation=translated
-                                required=[t for t in terms if t['ja'].casefold() in target.casefold()]
+                                required=[t for t in terms if term_source(t).casefold() in target.casefold()]
                                 flags=quality_flags(target,translated,result['language'],required) if final else []
-                                if final and (flags or needs_repair(translated,target) or any(t['zh'] not in translated for t in required)):
+                                if final and (flags or needs_repair(translated,target) or any(term_target(t) not in translated for t in required)):
                                     repaired=''
                                     async for token in tokens(target,state.history,
-                                                              [t for t in terms if t['ja'].casefold() in target.casefold()],translated):
+                                                              [t for t in terms if term_source(t).casefold() in target.casefold()],translated):
                                         repaired+=token
                                     if repaired.strip():translated=apply_terms(convert.convert(repaired.strip()),target,terms)
                                     meta['quality_repair_attempted']=True

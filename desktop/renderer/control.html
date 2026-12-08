@@ -61,7 +61,11 @@
       </dl>
       <label class="row switch"><span>開啟 App 時自動啟動服務</span><input id="autoStartService" type="checkbox"></label>
       <label class="row switch"><span>關閉 App 時停止服務</span><input id="stopServiceOnQuit" type="checkbox"></label>
-      <button id="openLogs" class="link small">打開紀錄資料夾</button>
+      <div class="buttons">
+        <button id="releaseGpu" class="ghost small">立即釋放顯示卡記憶體</button>
+        <button id="openLogs" class="link small">打開紀錄資料夾</button>
+      </div>
+      <p id="gpuNote" class="muted" aria-live="polite"></p>
     </section>
 
     <section class="card">
@@ -69,7 +73,7 @@
       <ul class="notes">
         <li>聲音與文字都在這台電腦處理，不會上傳雲端。</li>
         <li>字幕是機器產生的，可能有錯；重要訊息請以官方公告為準。</li>
-        <li>玩遊戲前請先停止服務，釋放顯示卡。</li>
+        <li>玩遊戲前請按「立即釋放顯示卡記憶體」。</li>
         <li>顯示卡只有 4 GB 時，請在擴充功能選「只顯示原文」。</li>
       </ul>
     </section>

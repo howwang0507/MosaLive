@@ -1,7 +1,7 @@
 {
   "name": "mosalive-desktop",
   "productName": "MosaLive",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "MosaLive 本機即時字幕（Windows 桌面版）",
   "author": "MingHao Wang (howwang0507)",
   "license": "MIT",
