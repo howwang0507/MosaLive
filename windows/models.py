@@ -3,7 +3,7 @@ import asyncio,io,json,math,os,wave,time,re,hashlib,sys
 from abc import ABC,abstractmethod
 from collections import deque
 from urllib.parse import unquote
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager,nullcontext
 from pathlib import Path
 if sys.platform == 'win32':
     dll_dirs = [Path(sys.prefix) / 'Lib/site-packages/nvidia' / name / 'bin' for name in ('cublas', 'cudnn')]
@@ -70,14 +70,31 @@ def read_json_cached(path):
     data=json.loads(path.read_text(encoding='utf-8'));_json_cache[path]=(key,data)
     return data
 
+_ollama_http=None
+
+def ollama_http():
+    """One keep-alive connection pool to Ollama for the whole process, instead of a new TCP connection per call.
+    Each call still passes its own timeout. Recreated if the event loop changed (tests) or it was closed."""
+    global _ollama_http
+    loop=asyncio.get_running_loop()
+    if _ollama_http is None or _ollama_http[0] is not loop or _ollama_http[1].is_closed:
+        _ollama_http=(loop,httpx.AsyncClient(timeout=httpx.Timeout(12,connect=3),limits=httpx.Limits(max_keepalive_connections=4,max_connections=8)))
+    return _ollama_http[1]
+
+async def close_ollama_http():
+    global _ollama_http
+    if _ollama_http is not None:
+        client=_ollama_http[1];_ollama_http=None
+        await client.aclose()
+
 async def translation_health():
     async with dependency_lock:
         if dependency_status['checked_at'] and time.time()-dependency_status['checked_at']<10:return dict(dependency_status)
         available=False;reason='翻譯引擎尚未實作'
         if NMT_ENGINE=='ollama':
             try:
-                async with httpx.AsyncClient(timeout=.8) as client:
-                    response=await client.get('http://127.0.0.1:11434/api/tags');response.raise_for_status()
+                async with nullcontext(ollama_http()) as client:
+                    response=await client.get('http://127.0.0.1:11434/api/tags',timeout=.8);response.raise_for_status()
                     names={item.get('name') for item in response.json().get('models',[])}
                     available=NMT in names or NMT+':latest' in names
                     reason='模型已安裝；不代表已完成推論' if available else '找不到設定的翻譯模型'
@@ -160,8 +177,8 @@ async def boot():
         await loop.run_in_executor(pool,recognize,(ROOT/'web/test-ja.wav').read_bytes())
         if not NMT_WARMUP:print('Translator warm-up skipped (MOSA_NMT_WARMUP=0); it loads on the first translation request.',flush=True)
         else:
-          async with httpx.AsyncClient(timeout=180) as c:
-            r=await c.post('http://127.0.0.1:11434/api/generate',json={'model':NMT,'prompt':'こんにちはを繁體中文に翻訳','stream':False,'options':{'num_predict':16,'num_ctx':2048},'keep_alive':KEEP_ALIVE})
+          async with nullcontext(ollama_http()) as c:
+            r=await c.post('http://127.0.0.1:11434/api/generate',json={'model':NMT,'prompt':'こんにちはを繁體中文に翻訳','stream':False,'options':{'num_predict':16,'num_ctx':2048},'keep_alive':KEEP_ALIVE},timeout=180)
             r.raise_for_status()
             if NMT_ENGINE=='ollama':await check_placement(c,warn=True)
         ready=True;print('Windows models READY',flush=True)
@@ -171,6 +188,7 @@ async def boot():
 async def lifespan(app):
     task=asyncio.create_task(boot());yield
     task.cancel();pool.shutdown(wait=False,cancel_futures=True)
+    await close_ollama_http()
 app=FastAPI(lifespan=lifespan)
 
 @app.middleware('http')
@@ -189,7 +207,7 @@ async def health():
     version=app_version()
     translation=await translation_health()
     if NMT_ENGINE=='ollama' and ready and time.time()-(placement['checked_at'] or 0)>30:
-        async with httpx.AsyncClient() as client:await check_placement(client)
+        async with nullcontext(ollama_http()) as client:await check_placement(client)
     try:disk_revision=hashlib.sha256(b''.join((ROOT/'windows'/name).read_bytes() for name in ('models.py','live_audio.py','quality_checks.py','reliable_batches.py'))).hexdigest()[:16]
     except OSError:disk_revision=None
     return dict(app='mosasub-local-models',version=version,code_revision=CODE_REVISION,pid=os.getpid(),
@@ -252,8 +270,8 @@ def ollama_summary():
 
 async def ollama_tokens(text,context,terms,draft=None):
     started=time.monotonic();first_token_at=None
-    async with asyncio.timeout(12),httpx.AsyncClient(timeout=httpx.Timeout(12,connect=3)) as c:
-        async with c.stream('POST','http://127.0.0.1:11434/api/chat',json={
+    async with asyncio.timeout(12),nullcontext(ollama_http()) as c:
+        async with c.stream('POST','http://127.0.0.1:11434/api/chat',timeout=httpx.Timeout(12,connect=3),json={
             'model':NMT,'messages':translation_messages(text,context,terms,draft),
             'stream':True,'keep_alive':KEEP_ALIVE,'options':{'temperature':0,'num_ctx':2048,'num_predict':160}}) as r:
             r.raise_for_status();done=False
