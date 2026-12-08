@@ -25,4 +25,4 @@
 
 ## 0.3.6 之前
 
-Chrome 擴充功能與本機服務的開發紀錄見 [docs/UPDATE_0.3.6.md](docs/UPDATE_0.3.6.md) 與根目錄的 `UPDATE_*.md`。
+Chrome 擴充功能與本機服務的開發紀錄見 [docs/UPDATE_0.3.6.md](docs/UPDATE_0.3.6.md) 與 [docs/archive/](docs/archive/)（UPDATE_0.3.0–0.3.3）。

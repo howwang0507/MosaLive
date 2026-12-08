@@ -33,7 +33,7 @@ RTX 4060 Ti 8GB；Whisper small CUDA int8_float16；Qwen2.5 3B。
 純音處理大幅減少；正常語音多了 VAD 成本，未證明全面加速。
 英日辨識測試句保留，英文標點有改變。日文翻譯仍可能保留「こんにちは」。另外比較的簡短翻譯提示未解決問題，未套用。
 
-原始改後結果：`benchmark-live.json`。重跑：`.venv-gpu-test\Scripts\python.exe windows\benchmark_live.py`，需要 8787/8790 服務運行。
+原始改後結果：`docs/archive/benchmark-live.json`。重跑：`.venv-gpu-test\Scripts\python.exe windows\benchmark_live.py`，需要 8787/8790 服務運行。
 
 20 項 Node 測試、6 項後端測試通過。包含非語音跳過 ASR、僅原文跳過翻譯、收音中切換模式、軟停頓及 5 分鐘連續分段驗證。
 
