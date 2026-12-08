@@ -52,7 +52,7 @@ async function resumeNavigatedSource(id,change,tab){
   }
   if(change.status==='complete'||(change.url&&tab?.status==='complete')){
    if(!/^https?:\/\//.test(tab?.url||change.url||''))return;
-   await chrome.scripting.executeScript({target:{tabId:id},files:['overlay.js','playback.js']});
+   await chrome.scripting.executeScript({target:{tabId:id},files:['player-pick.js','overlay.js','playback.js']});
   }
  }catch(e){await chrome.action.setTitle({title:'切換頁面後字幕恢復未完成：'+e.message}).catch(()=>{});}
 }
@@ -70,7 +70,7 @@ async function toggleCapture(tab){
    if(current?.tabId===tab.id)return;
   }
   await requireService();
-  await chrome.scripting.executeScript({target:{tabId:tab.id},files:['overlay.js','playback.js']});
+  await chrome.scripting.executeScript({target:{tabId:tab.id},files:['player-pick.js','overlay.js','playback.js']});
   await chrome.offscreen.createDocument({url:'offscreen.html',reasons:['USER_MEDIA'],justification:'使用者啟動直播音訊字幕'});
   created=true;
   const id=await chrome.tabCapture.getMediaStreamId({targetTabId:tab.id});

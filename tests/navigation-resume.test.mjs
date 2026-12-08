@@ -21,14 +21,14 @@ test('same-tab channel navigation flushes without stopping capture and restores 
  await s.updated(2,{status:'loading',url:'https://www.twitch.tv/mira'},{url:'https://www.twitch.tv/mira',status:'loading'});
  assert.deepEqual(s.events,['state','navigation-reset']);s.events.length=0;
  await s.updated(2,{status:'complete'},{url:'https://www.twitch.tv/mira',status:'complete'});
- assert.deepEqual(s.events,['state',['inject',2,'overlay.js','playback.js']]);
+ assert.deepEqual(s.events,['state',['inject',2,'player-pick.js','overlay.js','playback.js']]);
 });
 test('SPA channel changes restore scripts and unrelated tabs do not reset capture',async()=>{
  const s=setup();
  await s.updated(3,{url:'https://www.twitch.tv/mira'},{status:'complete'});
  assert.deepEqual(s.events,['state']);s.events.length=0;
  await s.updated(2,{url:'https://www.twitch.tv/mira'},{status:'complete'});
- assert.deepEqual(s.events,['state','navigation-reset',['inject',2,'overlay.js','playback.js']]);
+ assert.deepEqual(s.events,['state','navigation-reset',['inject',2,'player-pick.js','overlay.js','playback.js']]);
 });
 test('navigation after manual stop never restarts capture',async()=>{
  const s=setup();s.stop();

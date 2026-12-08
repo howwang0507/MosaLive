@@ -13,8 +13,8 @@
  const scan=()=>{
   const ad=Boolean(document.querySelector('[data-a-target="video-ad-label"], [data-a-target="video-ad-countdown"]'));
   if(adVisible!==null&&ad!==adVisible)reset();adVisible=ad;
-  // Twitch can also render muted preview/chat videos. Prefer its main player.
-  const next=document.querySelector('[data-a-target="video-player"] video')||document.querySelector('video.html5-main-video')||document.querySelector('.bpx-player-video-wrap video')||document.querySelector('video');if(next===video){sourceChanged();return;}
+  // Shared picker (player-pick.js): site players first (Twitch previews never win), then playing/largest video.
+  const next=typeof globalThis.__mosaPickPlayer==='function'?globalThis.__mosaPickPlayer(document):document.querySelector('video');if(next===video){sourceChanged();return;}
   clearTimeout(pauseTimer);
   if(video){for(const [type,fn] of Object.entries(handlers))video.removeEventListener(type,fn);dirty=true;}
   video=next;currentSrc=video?.currentSrc||'';

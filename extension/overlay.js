@@ -96,7 +96,7 @@
   catch(error){hint.textContent=error.message;}finally{closeButton.disabled=false;}
  };
  function playerBounds(){
-  const video=document.querySelector('[data-a-target="video-player"] video')||document.querySelector('video.html5-main-video')||document.querySelector('video');
+  const video=typeof globalThis.__mosaPickPlayer==='function'?globalThis.__mosaPickPlayer(document):document.querySelector('video');
   const r=video?.getBoundingClientRect();
   if(r&&r.width>150&&r.height>100){const left=Math.max(0,r.left),top=Math.max(0,r.top),right=Math.min(innerWidth,r.right),bottom=Math.min(innerHeight,r.bottom);if(right-left>150&&bottom-top>100)return {left,top,width:right-left,height:bottom-top};}
   return {left:0,top:0,width:innerWidth,height:innerHeight};

@@ -3,9 +3,14 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 
+// background.js injects player-pick.js before playback.js into the same content-script world.
+const pickSource=readFileSync(new URL('../extension/player-pick.js',import.meta.url),'utf8');
+const playbackSource=readFileSync(new URL('../extension/playback.js',import.meta.url),'utf8');
+function runPlayback(context){vm.createContext(context);vm.runInContext(pickSource,context);vm.runInContext(playbackSource,context);}
+
 test('empty, stalled, source switch, pause and ad events reset immediately and coalesce',()=>{
  let now=0,scan;const video=new EventTarget(),messages=[];video.currentSrc='first';
- vm.runInNewContext(readFileSync(new URL('../extension/playback.js',import.meta.url),'utf8'),{
+ runPlayback({
   setTimeout:()=>1,clearTimeout(){},window:{},document:{documentElement:{},querySelector:()=>video},performance:{now:()=>now},
   MutationObserver:class{constructor(fn){scan=fn;}observe(){}},chrome:{runtime:{sendMessage:async m=>messages.push(m)}}
  });
@@ -17,7 +22,7 @@ test('empty, stalled, source switch, pause and ad events reset immediately and c
 });
 test('Twitch playback ignores brief buffering, resets on seek, long stall and video replacement',()=>{
  let now=0,scan,video=new EventTarget();const messages=[];
- vm.runInNewContext(readFileSync(new URL('../extension/playback.js',import.meta.url),'utf8'),{
+ runPlayback({
   setTimeout,clearTimeout,window:{},document:{documentElement:{},querySelector:()=>video},performance:{now:()=>now},
   MutationObserver:class{constructor(fn){scan=fn;}observe(){}},
   chrome:{runtime:{sendMessage:async m=>messages.push(m)}}
@@ -34,7 +39,7 @@ test('Twitch playback ignores brief buffering, resets on seek, long stall and vi
 
 test('preview videos cannot trigger a main-player audio reset',()=>{
  let now=1000,scan,main=new EventTarget(),preview=new EventTarget();const messages=[];
- vm.runInNewContext(readFileSync(new URL('../extension/playback.js',import.meta.url),'utf8'),{
+ runPlayback({
   setTimeout,clearTimeout,window:{},document:{documentElement:{},querySelector:s=>s.includes('data-a-target')?main:preview},performance:{now:()=>now},
   MutationObserver:class{constructor(fn){scan=fn;}observe(){}},
   chrome:{runtime:{sendMessage:async m=>messages.push(m)}}
